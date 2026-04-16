@@ -4,6 +4,8 @@ export class CreateRecordDto {
   category: string;
   remark?: string;
   recordDate?: string;
+  truckId?: string;
+  truckPlateNumber?: string;
 }
 
 export class QueryRecordsDto {
@@ -11,4 +13,5 @@ export class QueryRecordsDto {
   pageSize?: number = 10;
   type?: 'income' | 'expense';
   keyword?: string;
+  truckId?: string;
 }

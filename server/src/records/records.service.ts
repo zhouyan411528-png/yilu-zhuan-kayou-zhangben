@@ -10,6 +10,8 @@ export interface RecordItem {
   remark: string;
   recordDate: string;
   createdAt: string;
+  truckId?: string;
+  truckPlateNumber?: string;
 }
 
 export interface TodayStats {
@@ -40,11 +42,21 @@ export interface MonthlyTrend {
   expense: number;
 }
 
+export interface TruckItem {
+  id: string;
+  plateNumber: string;
+}
+
 @Injectable()
 export class RecordsService {
   // 模拟数据存储
   private records: RecordItem[] = [];
   private idCounter = 1;
+  private trucks: TruckItem[] = [
+    { id: '1', plateNumber: '京A12345' },
+    { id: '2', plateNumber: '冀B67890' },
+    { id: '3', plateNumber: '津C11111' },
+  ];
 
   constructor() {
     // 初始化一些模拟数据
@@ -62,6 +74,12 @@ export class RecordsService {
       other: '其他',
     };
 
+    const truckPlates: { [key: string]: string } = {
+      '1': '京A12345',
+      '2': '冀B67890',
+      '3': '津C11111',
+    };
+
     // 生成最近30天的数据
     for (let i = 0; i < 50; i++) {
       const date = new Date();
@@ -76,6 +94,10 @@ export class RecordsService {
         ? incomeCats[Math.floor(Math.random() * incomeCats.length)]
         : expenseCats[Math.floor(Math.random() * expenseCats.length)];
 
+      // 随机分配车辆
+      const truckKeys = Object.keys(truckPlates);
+      const truckId = truckKeys[Math.floor(Math.random() * truckKeys.length)];
+
       this.records.push({
         id: this.idCounter++,
         type,
@@ -87,6 +109,8 @@ export class RecordsService {
         remark: '',
         recordDate: date.toISOString(),
         createdAt: date.toISOString(),
+        truckId,
+        truckPlateNumber: truckPlates[truckId],
       });
     }
   }
@@ -111,6 +135,8 @@ export class RecordsService {
       remark: createRecordDto.remark || '',
       recordDate: createRecordDto.recordDate || new Date().toISOString(),
       createdAt: new Date().toISOString(),
+      truckId: createRecordDto.truckId,
+      truckPlateNumber: createRecordDto.truckPlateNumber,
     };
 
     this.records.unshift(record);
@@ -119,6 +145,11 @@ export class RecordsService {
 
   async findAll(query: QueryRecordsDto): Promise<{ records: RecordItem[]; total: number }> {
     let filtered = [...this.records];
+
+    // 按车辆筛选
+    if (query.truckId && query.truckId !== 'all') {
+      filtered = filtered.filter(r => r.truckId === query.truckId);
+    }
 
     // 按类型筛选
     if (query.type) {
@@ -130,9 +161,13 @@ export class RecordsService {
       const keyword = query.keyword.toLowerCase();
       filtered = filtered.filter(r => 
         r.categoryName.toLowerCase().includes(keyword) ||
-        r.remark.toLowerCase().includes(keyword)
+        r.remark.toLowerCase().includes(keyword) ||
+        (r.truckPlateNumber && r.truckPlateNumber.toLowerCase().includes(keyword))
       );
     }
+
+    // 按时间倒序
+    filtered.sort((a, b) => new Date(b.recordDate).getTime() - new Date(a.recordDate).getTime());
 
     // 分页
     const page = query.page || 1;
@@ -146,11 +181,28 @@ export class RecordsService {
     };
   }
 
-  async getTodayStats(): Promise<TodayStats> {
+  async delete(id: number): Promise<boolean> {
+    const index = this.records.findIndex(r => r.id === id);
+    if (index !== -1) {
+      this.records.splice(index, 1);
+      return true;
+    }
+    return false;
+  }
+
+  private filterByTruck(records: RecordItem[], truckId?: string): RecordItem[] {
+    if (!truckId || truckId === 'all') {
+      return records;
+    }
+    return records.filter(r => r.truckId === truckId);
+  }
+
+  async getTodayStats(truckId?: string): Promise<TodayStats> {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const todayRecords = this.records.filter(r => 
+    const allRecords = this.filterByTruck(this.records, truckId);
+    const todayRecords = allRecords.filter(r => 
       new Date(r.recordDate) >= today
     );
 
@@ -170,11 +222,12 @@ export class RecordsService {
     };
   }
 
-  async getMonthStats(): Promise<MonthStats> {
+  async getMonthStats(truckId?: string): Promise<MonthStats> {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const monthRecords = this.records.filter(r => 
+    const allRecords = this.filterByTruck(this.records, truckId);
+    const monthRecords = allRecords.filter(r => 
       new Date(r.recordDate) >= startOfMonth
     );
 
@@ -194,11 +247,12 @@ export class RecordsService {
     };
   }
 
-  async getCategoryStats(): Promise<CategoryStat[]> {
+  async getCategoryStats(truckId?: string): Promise<CategoryStat[]> {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const expenseRecords = this.records.filter(r => 
+    const allRecords = this.filterByTruck(this.records, truckId);
+    const expenseRecords = allRecords.filter(r => 
       r.type === 'expense' && new Date(r.recordDate) >= startOfMonth
     );
 
@@ -232,7 +286,7 @@ export class RecordsService {
       .sort((a, b) => b.amount - a.amount);
   }
 
-  async getMonthlyTrend(): Promise<MonthlyTrend[]> {
+  async getMonthlyTrend(truckId?: string): Promise<MonthlyTrend[]> {
     const trends: MonthlyTrend[] = [];
     const now = new Date();
 
@@ -240,7 +294,8 @@ export class RecordsService {
       const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const nextMonthDate = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
 
-      const monthRecords = this.records.filter(r => {
+      const allRecords = this.filterByTruck(this.records, truckId);
+      const monthRecords = allRecords.filter(r => {
         const recordDate = new Date(r.recordDate);
         return recordDate >= monthDate && recordDate < nextMonthDate;
       });
@@ -261,5 +316,9 @@ export class RecordsService {
     }
 
     return trends;
+  }
+
+  async getTrucks(): Promise<TruckItem[]> {
+    return this.trucks;
   }
 }

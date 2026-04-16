@@ -2,13 +2,12 @@ import { View, Text } from '@tarojs/components';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Network } from '@/network';
 import { 
   Search, TrendingUp, Fuel, Route, Wrench, 
-  Utensils, Package, CircleDollarSign, Calendar 
+  Utensils, Package, CircleDollarSign, Calendar, Truck
 } from 'lucide-react-taro';
 
 interface RecordItem {
@@ -19,6 +18,13 @@ interface RecordItem {
   categoryName: string;
   remark: string;
   recordDate: string;
+  truckId?: string;
+  truckPlateNumber?: string;
+}
+
+interface TruckItem {
+  id: string;
+  plateNumber: string;
 }
 
 interface CategoryMap {
@@ -42,10 +48,37 @@ const RecordsPage = () => {
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [trucks, setTrucks] = useState<TruckItem[]>([]);
+  const [selectedTruck, setSelectedTruck] = useState<string>('all');
+  const [showTruckPicker, setShowTruckPicker] = useState(false);
 
   useEffect(() => {
+    fetchTrucks();
     fetchRecords();
-  }, [filterType]);
+  }, [filterType, selectedTruck]);
+
+  const fetchTrucks = async () => {
+    try {
+      const res = await Network.request({ url: '/api/records/trucks' });
+      if (res.data?.code === 200 && res.data.data?.length > 0) {
+        setTrucks([{ id: 'all', plateNumber: '全部' }, ...res.data.data]);
+      } else {
+        setTrucks([
+          { id: 'all', plateNumber: '全部' },
+          { id: '1', plateNumber: '京A12345' },
+          { id: '2', plateNumber: '冀B67890' },
+          { id: '3', plateNumber: '津C11111' },
+        ]);
+      }
+    } catch {
+      setTrucks([
+        { id: 'all', plateNumber: '全部' },
+        { id: '1', plateNumber: '京A12345' },
+        { id: '2', plateNumber: '冀B67890' },
+        { id: '3', plateNumber: '津C11111' },
+      ]);
+    }
+  };
 
   const fetchRecords = async (pageNum = 1, append = false) => {
     try {
@@ -59,6 +92,9 @@ const RecordsPage = () => {
       }
       if (keyword) {
         params.keyword = keyword;
+      }
+      if (selectedTruck !== 'all') {
+        params.truckId = selectedTruck;
       }
 
       const res = await Network.request({
@@ -77,7 +113,6 @@ const RecordsPage = () => {
         setHasMore(newRecords.length === 10);
         setPage(pageNum);
       } else {
-        // 使用模拟数据
         const mockData = generateMockData(pageNum);
         if (append) {
           setRecords(prev => [...prev, ...mockData]);
@@ -88,7 +123,6 @@ const RecordsPage = () => {
         setPage(pageNum);
       }
     } catch {
-      // 使用模拟数据
       const mockData = generateMockData(pageNum);
       if (append) {
         setRecords(prev => [...prev, ...mockData]);
@@ -107,6 +141,7 @@ const RecordsPage = () => {
     const baseRecords: RecordItem[] = [];
     const categories = ['fuel', 'toll', 'repair', 'food', 'other'];
     const types = ['income', 'expense'] as const;
+    const truckPlates = ['京A12345', '冀B67890', '津C11111'];
 
     for (let i = 0; i < 10; i++) {
       const type = types[Math.floor(Math.random() * 2)];
@@ -116,6 +151,7 @@ const RecordsPage = () => {
       
       const date = new Date(baseDate);
       date.setDate(date.getDate() - (pageNum - 1) * 10 - i);
+      const truckIndex = Math.floor(Math.random() * 3);
 
       baseRecords.push({
         id: (pageNum - 1) * 10 + i + 1,
@@ -129,6 +165,8 @@ const RecordsPage = () => {
           ? `订单${date.getMonth() + 1}月${date.getDate()}日-${Math.floor(Math.random() * 100)}`
           : '',
         recordDate: date.toISOString(),
+        truckId: String(truckIndex + 1),
+        truckPlateNumber: truckPlates[truckIndex],
       });
     }
     return baseRecords;
@@ -178,62 +216,97 @@ const RecordsPage = () => {
     return Object.entries(groups);
   };
 
-  return (
-    <View className="min-h-screen bg-background">
-      {/* 搜索栏 */}
-      <View className="sticky top-0 z-10 bg-background p-4 border-b border-border">
-        <View className="flex gap-2">
-          <View className="flex-1 bg-muted rounded-xl px-3 py-2 flex items-center gap-2">
-            <Search size={18} color="#64748b" />
-            <Input
-              className="flex-1 bg-transparent text-sm border-none"
-              placeholder="搜索账单"
-              value={keyword}
-              onInput={(e) => setKeyword((e as any).detail.value)}
-              onConfirm={handleSearch}
-            />
-          </View>
-        </View>
+  const getCurrentTruckName = () => {
+    const truck = trucks.find(t => t.id === selectedTruck);
+    return truck?.plateNumber || '全部';
+  };
 
-        {/* 筛选标签 */}
-        <View className="flex gap-2 mt-3 overflow-x-auto">
-          <Badge
-            variant={filterType === 'all' ? 'default' : 'outline'}
-            className={`px-3 py-1 cursor-pointer ${
-              filterType === 'all' ? 'bg-primary text-primary-foreground' : ''
-            }`}
-            onClick={() => setFilterType('all')}
-          >
-            全部
-          </Badge>
-          <Badge
-            variant={filterType === 'income' ? 'default' : 'outline'}
-            className={`px-3 py-1 cursor-pointer ${
-              filterType === 'income' ? 'bg-green-500 text-white' : ''
-            }`}
-            onClick={() => setFilterType('income')}
-          >
-            收入
-          </Badge>
-          <Badge
-            variant={filterType === 'expense' ? 'default' : 'outline'}
-            className={`px-3 py-1 cursor-pointer ${
-              filterType === 'expense' ? 'bg-red-500 text-white' : ''
-            }`}
-            onClick={() => setFilterType('expense')}
-          >
-            支出
-          </Badge>
-        </View>
+  return (
+    <View className="min-h-screen bg-gray-100">
+      {/* 顶部标题栏 */}
+      <View style={{ backgroundColor: '#16a34a' }} className="px-4 pt-3 pb-4">
+        <Text className="block text-white text-lg font-semibold">账单列表</Text>
+      </View>
+
+      {/* 搜索和筛选区域 */}
+      <View className="px-3 -mt-3">
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-4">
+            {/* 搜索框 */}
+            <View className="flex gap-2 mb-3">
+              <View className="flex-1 bg-gray-100 rounded-xl px-3 py-2 flex items-center gap-2">
+                <Search size={18} color="#64748b" />
+                <Input
+                  className="flex-1 bg-transparent text-sm border-none p-0 h-auto"
+                  placeholder="搜索账单"
+                  value={keyword}
+                  onInput={(e) => setKeyword((e as any).detail.value)}
+                  onConfirm={handleSearch}
+                />
+              </View>
+              <Button size="sm" onClick={handleSearch} className="bg-green-500">
+                <Text className="block text-white text-sm">搜索</Text>
+              </Button>
+            </View>
+
+            {/* 车号筛选 */}
+            <View 
+              className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2 mb-3"
+              onClick={() => setShowTruckPicker(true)}
+            >
+              <View className="flex items-center gap-2">
+                <Truck size={16} color="#16a34a" />
+                <Text className="block text-sm text-gray-600">车辆筛选</Text>
+              </View>
+              <View className="flex items-center gap-1">
+                <Text className="block text-sm text-gray-800 font-medium">{getCurrentTruckName()}</Text>
+                <Text className="block text-gray-400">›</Text>
+              </View>
+            </View>
+
+            {/* 类型筛选 */}
+            <View className="flex gap-2">
+              <View
+                className={`flex-1 py-2 rounded-xl text-center ${
+                  filterType === 'all' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600'
+                }`}
+                onClick={() => setFilterType('all')}
+              >
+                <Text className={`block text-sm ${filterType === 'all' ? 'text-white' : 'text-gray-600'}`}>
+                  全部
+                </Text>
+              </View>
+              <View
+                className={`flex-1 py-2 rounded-xl text-center ${
+                  filterType === 'income' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600'
+                }`}
+                onClick={() => setFilterType('income')}
+              >
+                <Text className={`block text-sm ${filterType === 'income' ? 'text-white' : 'text-gray-600'}`}>
+                  收入
+                </Text>
+              </View>
+              <View
+                className={`flex-1 py-2 rounded-xl text-center ${
+                  filterType === 'expense' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600'
+                }`}
+                onClick={() => setFilterType('expense')}
+              >
+                <Text className={`block text-sm ${filterType === 'expense' ? 'text-white' : 'text-gray-600'}`}>
+                  支出
+                </Text>
+              </View>
+            </View>
+          </CardContent>
+        </Card>
       </View>
 
       {/* 账单列表 */}
-      <View className="p-4">
+      <View className="px-3 pb-4">
         {loading && records.length === 0 ? (
-          // 骨架屏
-          <View className="flex flex-col gap-4">
+          <View className="flex flex-col gap-3">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="shadow-sm">
+              <Card key={i} className="rounded-xl">
                 <CardContent className="p-4">
                   <View className="flex justify-between items-start">
                     <View className="flex-1">
@@ -247,25 +320,23 @@ const RecordsPage = () => {
             ))}
           </View>
         ) : records.length === 0 ? (
-          // 空状态
           <View className="flex flex-col items-center justify-center py-16">
-            <Text className="block text-muted-foreground text-base mb-2">暂无账单记录</Text>
-            <Text className="block text-sm text-muted-foreground">点击底部&quot;记账&quot;添加第一笔</Text>
+            <Text className="block text-gray-500 text-base mb-2">暂无账单记录</Text>
+            <Text className="block text-sm text-gray-400">点击底部&quot;记账&quot;添加第一笔</Text>
           </View>
         ) : (
-          // 账单列表
-          <View className="flex flex-col gap-4">
+          <View className="flex flex-col gap-3">
             {groupByDate(records).map(([dateKey, dayRecords]) => (
               <View key={dateKey}>
                 <View className="flex items-center gap-2 mb-2">
                   <Calendar size={14} color="#64748b" />
-                  <Text className="block text-sm text-muted-foreground font-medium">
+                  <Text className="block text-sm text-gray-500 font-medium">
                     {formatDate(dayRecords[0].recordDate).split(' ')[0]}
                   </Text>
                 </View>
 
-                <Card className="shadow-sm">
-                  <CardContent className="p-0 divide-y divide-border">
+                <Card className="rounded-xl shadow-sm">
+                  <CardContent className="p-0 divide-y divide-gray-100">
                     {dayRecords.map((item) => (
                       <View
                         key={item.id}
@@ -276,29 +347,33 @@ const RecordsPage = () => {
                             item.type === 'income' ? 'bg-green-50' : 'bg-red-50'
                           }`}
                           >
-                            <View className={
-                              item.type === 'income' ? 'text-primary' : 'text-destructive'
-                            }
-                            >
+                            <View>
                               {categoryMap[item.category]?.icon || <CircleDollarSign size={16} color="#64748b" />}
                             </View>
                           </View>
                           <View className="flex-1">
-                            <Text className="block text-sm font-medium text-foreground">
-                              {categoryMap[item.category]?.name || item.category}
-                            </Text>
+                            <View className="flex items-center gap-2">
+                              <Text className="block text-sm font-medium text-gray-800">
+                                {categoryMap[item.category]?.name || item.category}
+                              </Text>
+                              {item.truckPlateNumber && (
+                                <Text className="block text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                                  {item.truckPlateNumber}
+                                </Text>
+                              )}
+                            </View>
                             {item.remark && (
-                            <Text className="block text-xs text-muted-foreground mt-1 truncate">
+                              <Text className="block text-xs text-gray-400 mt-1 truncate">
                                 {item.remark}
                               </Text>
                             )}
-                            <Text className="block text-xs text-muted-foreground mt-1">
+                            <Text className="block text-xs text-gray-400 mt-1">
                               {formatDate(item.recordDate).split(' ')[1]}
                             </Text>
                           </View>
                         </View>
                         <Text className={`block text-base font-semibold ${
-                          item.type === 'income' ? 'text-primary' : 'text-destructive'
+                          item.type === 'income' ? 'text-green-600' : 'text-red-500'
                         }`}
                         >
                           {item.type === 'income' ? '+' : '-'}¥{formatAmount(item.amount)}
@@ -314,18 +389,56 @@ const RecordsPage = () => {
             {hasMore && (
               <View className="flex justify-center py-4">
                 <Button
-                  variant="outline"
-                  size="sm"
+                  className="bg-gray-100 text-gray-600 border-none"
                   onClick={handleLoadMore}
                   disabled={loading}
                 >
-                  {loading ? '加载中...' : '加载更多'}
+                  <Text className={`block text-sm ${loading ? 'text-gray-400' : 'text-gray-600'}`}>
+                    {loading ? '加载中...' : '加载更多'}
+                  </Text>
                 </Button>
               </View>
             )}
           </View>
         )}
       </View>
+
+      {/* 车号选择弹窗 */}
+      {showTruckPicker && (
+        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+            <View className="flex justify-between items-center mb-4">
+              <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
+              <View 
+                className="p-2"
+                onClick={() => setShowTruckPicker(false)}
+              >
+                <Text className="block text-gray-400">取消</Text>
+              </View>
+            </View>
+            <View className="flex flex-wrap gap-2">
+              {trucks.map(truck => (
+                <View
+                  key={truck.id}
+                  className={`px-4 py-2 rounded-full ${
+                    selectedTruck === truck.id 
+                      ? 'bg-green-500' 
+                      : 'bg-gray-100'
+                  }`}
+                  onClick={() => {
+                    setSelectedTruck(truck.id);
+                    setShowTruckPicker(false);
+                  }}
+                >
+                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                    {truck.plateNumber}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   );
 };

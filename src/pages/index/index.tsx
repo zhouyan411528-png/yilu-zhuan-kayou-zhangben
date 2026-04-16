@@ -4,11 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Network } from '@/network';
 import { 
-  TrendingUp, TrendingDown, Wallet, PiggyBank, Fuel, Route, 
-  CircleDollarSign
+  TrendingUp, TrendingDown, Wallet, Fuel, Route, 
+  CircleDollarSign, Truck
 } from 'lucide-react-taro';
 import Taro from '@tarojs/taro';
-import './index.css';
 
 interface TodayStats {
   income: number;
@@ -22,6 +21,11 @@ interface MonthStats {
   expense: number;
 }
 
+interface TruckItem {
+  id: string;
+  plateNumber: string;
+}
+
 const IndexPage = () => {
   const [todayStats, setTodayStats] = useState<TodayStats>({
     income: 0,
@@ -33,26 +37,54 @@ const IndexPage = () => {
     income: 0,
     expense: 0
   });
+  const [trucks, setTrucks] = useState<TruckItem[]>([
+    { id: 'all', plateNumber: '全部车辆' }
+  ]);
+  const [selectedTruck, setSelectedTruck] = useState<string>('all');
+  const [showTruckPicker, setShowTruckPicker] = useState(false);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [selectedTruck]);
 
   const fetchData = async () => {
     try {
+      // 获取车辆列表
+      const truckRes = await Network.request({ url: '/api/records/trucks' });
+      if (truckRes.data?.code === 200 && truckRes.data.data?.length > 0) {
+        setTrucks([{ id: 'all', plateNumber: '全部车辆' }, ...truckRes.data.data]);
+      }
+
+      // 构建查询参数
+      const params: Record<string, string> = {};
+      if (selectedTruck !== 'all') {
+        params.truckId = selectedTruck;
+      }
+
       // 获取今日统计
-      const todayRes = await Network.request({ url: '/api/records/stats/today' });
+      const todayRes = await Network.request({ 
+        url: '/api/records/stats/today',
+        data: params
+      });
       if (todayRes.data?.code === 200) {
         setTodayStats(todayRes.data.data);
       }
 
       // 获取本月统计
-      const monthRes = await Network.request({ url: '/api/records/stats/month' });
+      const monthRes = await Network.request({ 
+        url: '/api/records/stats/month',
+        data: params
+      });
       if (monthRes.data?.code === 200) {
         setMonthStats(monthRes.data.data);
       }
     } catch {
       // 使用模拟数据展示
+      setTrucks([
+        { id: 'all', plateNumber: '全部车辆' },
+        { id: '1', plateNumber: '京A12345' },
+        { id: '2', plateNumber: '冀B67890' }
+      ]);
       setTodayStats({
         income: 3500,
         expense: 1200,
@@ -70,159 +102,216 @@ const IndexPage = () => {
     return amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
-  const goToAddRecord = (type: 'income' | 'expense') => {
-    Taro.navigateTo({ url: `/pages/add-record/index?type=${type}` });
+  const goToAddRecord = (_type: 'income' | 'expense', _category?: string) => {
+    // 使用 switchTab 跳转到 TabBar 页面
+    Taro.switchTab({ url: '/pages/add-record/index' });
+  };
+
+  const handleTruckSelect = (truckId: string) => {
+    setSelectedTruck(truckId);
+    setShowTruckPicker(false);
+  };
+
+  const getCurrentTruckName = () => {
+    const truck = trucks.find(t => t.id === selectedTruck);
+    return truck?.plateNumber || '全部车辆';
   };
 
   return (
-    <View className="min-h-screen bg-background p-4">
-      {/* 今日概览卡片 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-4">
-            <View className="flex items-center justify-between">
-              <Text className="block text-lg font-semibold text-foreground">今日概览</Text>
-              <Text className="block text-sm text-muted-foreground">
-                {new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}
-              </Text>
-            </View>
-
-            <View className="flex justify-between gap-3">
-              <View className="flex-1 bg-green-50 rounded-xl p-3 text-center">
-                <TrendingUp size={24} color="#16a34a" className="mx-auto mb-1" />
-                <Text className="block text-xs text-muted-foreground mb-1">收入</Text>
-                <Text className="block text-lg font-bold text-primary">
-                  ¥{formatMoney(todayStats.income)}
-                </Text>
-              </View>
-
-              <View className="flex-1 bg-red-50 rounded-xl p-3 text-center">
-                <TrendingDown size={24} color="#dc2626" className="mx-auto mb-1" />
-                <Text className="block text-xs text-muted-foreground mb-1">支出</Text>
-                <Text className="block text-lg font-bold text-destructive">
-                  ¥{formatMoney(todayStats.expense)}
-                </Text>
-              </View>
-
-              <View className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
-                <Wallet size={24} color="#2563eb" className="mx-auto mb-1" />
-                <Text className="block text-xs text-muted-foreground mb-1">结余</Text>
-                <Text className="block text-lg font-bold text-blue-600">
-                  ¥{formatMoney(todayStats.balance)}
-                </Text>
-              </View>
-            </View>
+    <View className="min-h-screen bg-gray-100">
+      {/* 顶部标题栏 */}
+      <View style={{ backgroundColor: '#16a34a' }} className="px-4 pt-3 pb-4">
+        <View className="flex items-center justify-between">
+          <Text className="block text-white text-lg font-semibold">货车记账</Text>
+          <View 
+            className="flex items-center gap-1 bg-white rounded-full px-3 py-1"
+            onClick={() => setShowTruckPicker(true)}
+          >
+            <Truck size={16} color="#16a34a" />
+            <Text className="block text-sm text-primary">{getCurrentTruckName()}</Text>
           </View>
-        </CardContent>
-      </Card>
+        </View>
+      </View>
 
-      {/* 本月累计 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-3">
-            <Text className="block text-lg font-semibold text-foreground">本月累计</Text>
-
-            <View className="flex justify-between items-center">
-              <View className="flex items-center gap-2">
-                <View className="w-2 h-2 rounded-full bg-primary" />
-                <Text className="block text-sm text-muted-foreground">累计收入</Text>
-              </View>
-              <Text className="block text-base font-semibold text-primary">
-                ¥{formatMoney(monthStats.income)}
+      {/* 卡片区域 */}
+      <View className="px-3 -mt-3">
+        {/* 今日概览卡片 */}
+        <Card className="mb-3 rounded-xl shadow-md">
+          <CardContent className="p-4">
+            <View className="flex items-center justify-between mb-3">
+              <Text className="block text-base font-semibold text-gray-700">今日收支</Text>
+              <Text className="block text-xs text-gray-400">
+                {new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}
               </Text>
             </View>
 
-            <View className="flex justify-between items-center">
-              <View className="flex items-center gap-2">
-                <View className="w-2 h-2 rounded-full bg-destructive" />
-                <Text className="block text-sm text-muted-foreground">累计支出</Text>
+            <View className="flex gap-3">
+              <View className="flex-1 bg-green-50 rounded-xl p-3">
+                <View className="flex items-center gap-1 mb-1">
+                  <TrendingUp size={14} color="#16a34a" />
+                  <Text className="block text-xs text-gray-500">收入</Text>
+                </View>
+                <Text className="block text-xl font-bold text-green-600">
+                  {formatMoney(todayStats.income)}
+                </Text>
               </View>
-              <Text className="block text-base font-semibold text-destructive">
-                ¥{formatMoney(monthStats.expense)}
+
+              <View className="flex-1 bg-red-50 rounded-xl p-3">
+                <View className="flex items-center gap-1 mb-1">
+                  <TrendingDown size={14} color="#dc2626" />
+                  <Text className="block text-xs text-gray-500">支出</Text>
+                </View>
+                <Text className="block text-xl font-bold text-red-500">
+                  {formatMoney(todayStats.expense)}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
+              <View className="flex items-center gap-1">
+                <Wallet size={14} color="#2563eb" />
+                <Text className="block text-xs text-gray-500">今日结余</Text>
+              </View>
+              <Text className="block text-base font-bold text-blue-600">
+                {formatMoney(todayStats.balance)}
+              </Text>
+            </View>
+          </CardContent>
+        </Card>
+
+        {/* 本月累计卡片 */}
+        <Card className="mb-3 rounded-xl shadow-md">
+          <CardContent className="p-4">
+            <View className="flex items-center justify-between mb-3">
+              <Text className="block text-base font-semibold text-gray-700">本月累计</Text>
+              <Text className="block text-xs text-gray-400">
+                共 {todayStats.recordCount} 笔账单
               </Text>
             </View>
 
-            <View className="h-px bg-border my-1" />
+            <View className="flex gap-3">
+              <View className="flex-1">
+                <View className="flex items-center gap-1 mb-1">
+                  <View className="w-2 h-2 rounded-full bg-green-500" />
+                  <Text className="block text-xs text-gray-500">累计收入</Text>
+                </View>
+                <Text className="block text-lg font-bold text-green-600">
+                  ¥{formatMoney(monthStats.income)}
+                </Text>
+              </View>
 
-            <View className="flex justify-between items-center">
-              <Text className="block text-sm text-muted-foreground">本月净赚</Text>
-              <Text className="block text-lg font-bold text-foreground">
+              <View className="flex-1">
+                <View className="flex items-center gap-1 mb-1">
+                  <View className="w-2 h-2 rounded-full bg-red-500" />
+                  <Text className="block text-xs text-gray-500">累计支出</Text>
+                </View>
+                <Text className="block text-lg font-bold text-red-500">
+                  ¥{formatMoney(monthStats.expense)}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
+              <Text className="block text-sm text-gray-500">本月净赚</Text>
+              <Text className="block text-lg font-bold text-gray-800">
                 ¥{formatMoney(monthStats.income - monthStats.expense)}
               </Text>
             </View>
-          </View>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* 快捷记账 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-4">
-            <Text className="block text-lg font-semibold text-foreground">快捷记账</Text>
-
+        {/* 快捷记账 */}
+        <Card className="mb-3 rounded-xl shadow-md">
+          <CardContent className="p-4">
+            <Text className="block text-base font-semibold text-gray-700 mb-3">快捷记账</Text>
+            
             <View className="flex gap-3">
               <Button
-                className="flex-1 bg-primary hover:bg-primary text-primary-foreground"
+                className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full h-12"
                 onClick={() => goToAddRecord('income')}
               >
-                <TrendingUp size={18} color="#ffffff" className="mr-1" />
-                <Text className="block">记收入</Text>
+                <TrendingUp size={18} color="#ffffff" />
+                <Text className="block ml-1">记收入</Text>
               </Button>
 
               <Button
-                className="flex-1 bg-destructive hover:bg-destructive text-destructive-foreground"
+                className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-full h-12"
                 onClick={() => goToAddRecord('expense')}
               >
-                <TrendingDown size={18} color="#ffffff" className="mr-1" />
-                <Text className="block">记支出</Text>
+                <TrendingDown size={18} color="#ffffff" />
+                <Text className="block ml-1">记支出</Text>
               </Button>
             </View>
-          </View>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* 常见支出分类 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-4">
-            <Text className="block text-lg font-semibold text-foreground">常用支出</Text>
-
-            <View className="flex flex-wrap gap-3">
-              <View
-                className="flex flex-col items-center gap-1 bg-muted rounded-xl p-3 w-[calc(25%-9px)]"
+        {/* 常用支出分类 */}
+        <Card className="mb-3 rounded-xl shadow-md">
+          <CardContent className="p-4">
+            <Text className="block text-base font-semibold text-gray-700 mb-3">常用支出</Text>
+            
+            <View className="flex gap-3">
+              <View 
+                className="flex-1 bg-orange-50 rounded-xl py-3 flex flex-col items-center"
                 onClick={() => goToAddRecord('expense')}
               >
-                <Fuel size={24} color="#f97316" />
-                <Text className="block text-xs text-muted-foreground">油费</Text>
+                <Fuel size={28} color="#f97316" />
+                <Text className="block text-xs text-gray-600 mt-1">油费</Text>
               </View>
 
-              <View
-                className="flex flex-col items-center gap-1 bg-muted rounded-xl p-3 w-[calc(25%-9px)]"
+              <View 
+                className="flex-1 bg-purple-50 rounded-xl py-3 flex flex-col items-center"
                 onClick={() => goToAddRecord('expense')}
               >
-                <Route size={24} color="#8b5cf6" />
-                <Text className="block text-xs text-muted-foreground">过路费</Text>
+                <Route size={28} color="#8b5cf6" />
+                <Text className="block text-xs text-gray-600 mt-1">过路费</Text>
               </View>
 
-              <View
-                className="flex flex-col items-center gap-1 bg-muted rounded-xl p-3 w-[calc(25%-9px)]"
+              <View 
+                className="flex-1 bg-pink-50 rounded-xl py-3 flex flex-col items-center"
                 onClick={() => goToAddRecord('expense')}
               >
-                <PiggyBank size={24} color="#ec4899" />
-                <Text className="block text-xs text-muted-foreground">维修</Text>
-              </View>
-
-              <View
-                className="flex flex-col items-center gap-1 bg-muted rounded-xl p-3 w-[calc(25%-9px)]"
-                onClick={() => goToAddRecord('expense')}
-              >
-                <CircleDollarSign size={24} color="#64748b" />
-                <Text className="block text-xs text-muted-foreground">其他</Text>
+                <CircleDollarSign size={28} color="#ec4899" />
+                <Text className="block text-xs text-gray-600 mt-1">维修</Text>
               </View>
             </View>
+          </CardContent>
+        </Card>
+      </View>
+
+      {/* 车号选择弹窗 */}
+      {showTruckPicker && (
+        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+            <View className="flex justify-between items-center mb-4">
+              <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
+              <View 
+                className="p-2"
+                onClick={() => setShowTruckPicker(false)}
+              >
+                <Text className="block text-gray-400">取消</Text>
+              </View>
+            </View>
+            <View className="flex flex-wrap gap-2">
+              {trucks.map(truck => (
+                <View
+                  key={truck.id}
+                  className={`px-4 py-2 rounded-full ${
+                    selectedTruck === truck.id 
+                      ? 'bg-green-500 text-white' 
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                  onClick={() => handleTruckSelect(truck.id)}
+                >
+                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                    {truck.plateNumber}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </View>
-        </CardContent>
-      </Card>
+        </View>
+      )}
     </View>
   );
 };

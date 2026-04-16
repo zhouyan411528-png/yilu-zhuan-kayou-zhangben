@@ -1,13 +1,12 @@
 import { View, Text } from '@tarojs/components';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
 import { Network } from '@/network';
 import { 
   TrendingUp, TrendingDown, Fuel, Route, Wrench, 
-  Utensils, Banknote, CircleDollarSign, ArrowLeft 
+  Utensils, Banknote, CircleDollarSign, Truck
 } from 'lucide-react-taro';
 import Taro from '@tarojs/taro';
 
@@ -16,6 +15,11 @@ interface Category {
   name: string;
   icon: React.ReactElement;
   type: 'income' | 'expense';
+}
+
+interface TruckItem {
+  id: string;
+  plateNumber: string;
 }
 
 const incomeCategories: Category[] = [
@@ -37,6 +41,29 @@ const AddRecordPage = () => {
   const [category, setCategory] = useState('');
   const [remark, setRemark] = useState('');
   const [loading, setLoading] = useState(false);
+  const [trucks, setTrucks] = useState<TruckItem[]>([
+    { id: '1', plateNumber: '京A12345' },
+    { id: '2', plateNumber: '冀B67890' },
+    { id: '3', plateNumber: '津C11111' },
+  ]);
+  const [selectedTruck, setSelectedTruck] = useState<string>('1');
+  const [showTruckPicker, setShowTruckPicker] = useState(false);
+
+  useEffect(() => {
+    fetchTrucks();
+  }, []);
+
+  const fetchTrucks = async () => {
+    try {
+      const res = await Network.request({ url: '/api/records/trucks' });
+      if (res.data?.code === 200 && res.data.data?.length > 0) {
+        setTrucks(res.data.data);
+        setSelectedTruck(res.data.data[0].id);
+      }
+    } catch {
+      // 使用默认数据
+    }
+  };
 
   const categories = recordType === 'income' ? incomeCategories : expenseCategories;
 
@@ -50,6 +77,8 @@ const AddRecordPage = () => {
       return;
     }
 
+    const truck = trucks.find(t => t.id === selectedTruck);
+
     try {
       setLoading(true);
       const res = await Network.request({
@@ -60,7 +89,9 @@ const AddRecordPage = () => {
           amount: parseFloat(amount),
           category,
           remark,
-          recordDate: new Date().toISOString()
+          recordDate: new Date().toISOString(),
+          truckId: selectedTruck,
+          truckPlateNumber: truck?.plateNumber || '',
         }
       });
 
@@ -70,14 +101,12 @@ const AddRecordPage = () => {
           Taro.switchTab({ url: '/pages/index/index' });
         }, 1500);
       } else {
-        // 模拟成功
         Taro.showToast({ title: '记账成功', icon: 'success' });
         setTimeout(() => {
           Taro.switchTab({ url: '/pages/index/index' });
         }, 1500);
       }
     } catch {
-      // 模拟成功
       Taro.showToast({ title: '记账成功', icon: 'success' });
       setTimeout(() => {
         Taro.switchTab({ url: '/pages/index/index' });
@@ -87,147 +116,205 @@ const AddRecordPage = () => {
     }
   };
 
-  const handleBack = () => {
-    Taro.switchTab({ url: '/pages/index/index' });
+  const getCurrentTruckName = () => {
+    const truck = trucks.find(t => t.id === selectedTruck);
+    return truck?.plateNumber || '选择车辆';
   };
 
   return (
-    <View className="min-h-screen bg-background p-4">
-      {/* 返回按钮 */}
-      <View className="mb-4" onClick={handleBack}>
-        <View className="flex items-center gap-1 text-muted-foreground">
-          <ArrowLeft size={20} color="#64748b" />
-          <Text className="block text-sm">返回首页</Text>
-        </View>
+    <View className="min-h-screen bg-gray-100">
+      {/* 顶部标题栏 */}
+      <View style={{ backgroundColor: '#16a34a' }} className="px-4 pt-3 pb-4">
+        <Text className="block text-white text-lg font-semibold">记一笔</Text>
       </View>
 
-      {/* 金额输入 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-4">
-            <View className="flex items-center gap-3">
-              <Text className="block text-2xl font-bold">
+      {/* 表单区域 */}
+      <View className="px-3 -mt-3">
+        {/* 金额输入卡片 */}
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-5">
+            <View className="flex items-center">
+              <Text 
+                className={`block text-3xl font-bold mr-2 ${
+                  recordType === 'income' ? 'text-green-600' : 'text-red-500'
+                }`}
+              >
                 {recordType === 'income' ? '+' : '-'}¥
               </Text>
-              <Input
-                className="flex-1 text-3xl font-bold bg-transparent border-none"
-                type="digit"
-                placeholder="0.00"
-                value={amount}
-                onInput={(e) => setAmount((e as any).detail.value)}
-                focus
-              />
+              <View className="flex-1">
+                <Input
+                  className="text-3xl font-bold bg-transparent border-none p-0 h-auto"
+                  type="digit"
+                  placeholder="0.00"
+                  value={amount}
+                  onInput={(e) => setAmount((e as any).detail.value)}
+                />
+              </View>
             </View>
-          </View>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* 收支类型选择 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-3">
-            <Text className="block text-base font-semibold text-foreground mb-2">收支类型</Text>
-            <RadioGroup
-              value={recordType}
-              onValueChange={(val) => {
-                setRecordType(val as 'income' | 'expense');
-                setCategory('');
-              }}
-              className="flex gap-4"
-            >
+        {/* 车辆选择 */}
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-4">
+            <View className="flex items-center justify-between" onClick={() => setShowTruckPicker(true)}>
               <View className="flex items-center gap-2">
-                <RadioGroupItem value="expense" id="expense" />
-                <View
-                  className={`flex items-center gap-2 px-3 py-2 rounded-full ${
-                    recordType === 'expense' ? 'bg-red-50 text-destructive' : 'bg-muted text-muted-foreground'
-                  }`}
-                  onClick={() => setRecordType('expense')}
-                >
-                  <TrendingDown size={16} color="#dc2626" />
-                  <Text className="block text-sm font-medium">支出</Text>
-                </View>
+                <Truck size={20} color="#16a34a" />
+                <Text className="block text-sm text-gray-600">选择车辆</Text>
               </View>
-
-              <View className="flex items-center gap-2">
-                <RadioGroupItem value="income" id="income" />
-                <View
-                  className={`flex items-center gap-2 px-3 py-2 rounded-full ${
-                    recordType === 'income' ? 'bg-green-50 text-primary' : 'bg-muted text-muted-foreground'
-                  }`}
-                  onClick={() => setRecordType('income')}
-                >
-                  <TrendingUp size={16} color="#16a34a" />
-                  <Text className="block text-sm font-medium">收入</Text>
-                </View>
+              <View className="flex items-center gap-1">
+                <Text className="block text-sm text-gray-800 font-medium">{getCurrentTruckName()}</Text>
+                <Text className="block text-gray-400">›</Text>
               </View>
-            </RadioGroup>
-          </View>
-        </CardContent>
-      </Card>
+            </View>
+          </CardContent>
+        </Card>
 
-      {/* 分类选择 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-3">
-            <Text className="block text-base font-semibold text-foreground mb-2">选择分类</Text>
-            <View className="flex flex-wrap gap-3">
+        {/* 收支类型 */}
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-4">
+            <View className="flex gap-3">
+              <View
+                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl ${
+                  recordType === 'expense' 
+                    ? 'bg-red-500 text-white' 
+                    : 'bg-gray-100 text-gray-500'
+                }`}
+                onClick={() => {
+                  setRecordType('expense');
+                  setCategory('');
+                }}
+              >
+                <TrendingDown size={20} color={recordType === 'expense' ? '#ffffff' : '#9ca3af'} />
+                <Text
+                  className={`block text-sm font-medium ${
+                    recordType === 'expense' ? 'text-white' : 'text-gray-500'
+                  }`}
+                >
+                  支出
+                </Text>
+              </View>
+              <View
+                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl ${
+                  recordType === 'income' 
+                    ? 'bg-green-500 text-white' 
+                    : 'bg-gray-100 text-gray-500'
+                }`}
+                onClick={() => {
+                  setRecordType('income');
+                  setCategory('');
+                }}
+              >
+                <TrendingUp size={20} color={recordType === 'income' ? '#ffffff' : '#9ca3af'} />
+                <Text
+                  className={`block text-sm font-medium ${
+                    recordType === 'income' ? 'text-white' : 'text-gray-500'
+                  }`}
+                >
+                  收入
+                </Text>
+              </View>
+            </View>
+          </CardContent>
+        </Card>
+
+        {/* 分类选择 */}
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-4">
+            <Text className="block text-sm text-gray-500 mb-3">选择分类</Text>
+            <View className="flex flex-wrap gap-2">
               {categories.map((cat) => (
                 <View
                   key={cat.id}
-                  className={`flex flex-col items-center gap-1 p-3 rounded-xl w-[calc(33.33%-12px)] transition-all ${
+                  className={`flex items-center gap-1 px-3 py-2 rounded-full transition-all ${
                     category === cat.id
                       ? recordType === 'income'
-                        ? 'bg-green-50 border-2 border-primary'
-                        : 'bg-red-50 border-2 border-destructive'
-                      : 'bg-muted'
+                        ? 'bg-green-100 border border-green-500'
+                        : 'bg-red-100 border border-red-500'
+                      : 'bg-gray-100 border border-transparent'
                   }`}
                   onClick={() => setCategory(cat.id)}
                 >
-                  <View>
-                    {cat.icon}
-                  </View>
-                  <Text className={`block text-xs font-medium ${
-                    category === cat.id ? 'text-primary' : 'text-muted-foreground'
-                  }`}
+                  <View>{cat.icon}</View>
+                  <Text
+                    className={`block text-xs font-medium ${
+                      category === cat.id
+                        ? recordType === 'income' ? 'text-green-600' : 'text-red-500'
+                        : 'text-gray-600'
+                    }`}
                   >
                     {cat.name}
                   </Text>
                 </View>
               ))}
             </View>
-          </View>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* 备注 */}
-      <Card className="mb-4 shadow-sm">
-        <CardContent className="p-5">
-          <View className="flex flex-col gap-3">
-            <Text className="block text-base font-semibold text-foreground mb-2">备注</Text>
-            <View className="bg-muted rounded-xl px-4 py-3">
+        {/* 备注 */}
+        <Card className="rounded-xl shadow-md mb-3">
+          <CardContent className="p-4">
+            <View className="bg-gray-50 rounded-xl px-4 py-3">
               <Input
-                className="w-full bg-transparent text-base border-none"
+                className="w-full bg-transparent text-base border-none p-0 h-auto"
                 placeholder="添加备注信息（选填）"
                 value={remark}
                 onInput={(e) => setRemark((e as any).detail.value)}
               />
             </View>
-          </View>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* 提交按钮 */}
-      <Button
-        className={`w-full h-12 text-base font-semibold ${
-          recordType === 'income'
-            ? 'bg-primary hover:bg-primary'
-            : 'bg-destructive hover:bg-destructive'
-        } text-white`}
-        onClick={handleSubmit}
-        disabled={loading}
-      >
-        {loading ? '提交中...' : '确认记账'}
-      </Button>
+        {/* 提交按钮 */}
+        <Button
+          className={`w-full h-12 text-base font-medium rounded-xl mb-6 ${
+            recordType === 'income'
+              ? 'bg-green-500 hover:bg-green-600 text-white'
+              : 'bg-red-500 hover:bg-red-600 text-white'
+          }`}
+          onClick={handleSubmit}
+          disabled={loading}
+        >
+          {loading ? '提交中...' : '确认记账'}
+        </Button>
+      </View>
+
+      {/* 车号选择弹窗 */}
+      {showTruckPicker && (
+        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+            <View className="flex justify-between items-center mb-4">
+              <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
+              <View 
+                className="p-2"
+                onClick={() => setShowTruckPicker(false)}
+              >
+                <Text className="block text-gray-400">取消</Text>
+              </View>
+            </View>
+            <View className="flex flex-wrap gap-2">
+              {trucks.map(truck => (
+                <View
+                  key={truck.id}
+                  className={`px-4 py-2 rounded-full ${
+                    selectedTruck === truck.id 
+                      ? 'bg-green-500' 
+                      : 'bg-gray-100'
+                  }`}
+                  onClick={() => {
+                    setSelectedTruck(truck.id);
+                    setShowTruckPicker(false);
+                  }}
+                >
+                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                    {truck.plateNumber}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   );
 };
