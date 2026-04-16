@@ -1,7 +1,6 @@
 import { View, Text, Image } from '@tarojs/components';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Network } from '@/network';
 import { 
   TrendingUp, TrendingDown, Wallet, Fuel, Route, 
@@ -332,27 +331,29 @@ const IndexPage = () => {
           </CardContent>
         </Card>
 
-        {/* 快捷记账 */}
+        {/* 快捷预算 */}
         <Card className="mb-3 rounded-xl shadow-md">
           <CardContent className="p-4">
-            <Text className="block text-base font-semibold text-gray-700 mb-3">快捷记账</Text>
+            <Text className="block text-base text-gray-700 mb-3">快捷预算</Text>
             
             <View className="flex gap-3">
-              <Button
-                className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full h-12"
-                onClick={() => goToAddRecord('income')}
+              <View 
+                className="flex-1 bg-green-50 rounded-xl py-4 flex flex-col items-center"
+                onClick={() => Taro.switchTab({ url: '/pages/freight-calc/index' })}
               >
-                <TrendingUp size={18} color="#ffffff" />
-                <Text className="block ml-1">记收入</Text>
-              </Button>
+                <Text className="block text-3xl mb-1">📊</Text>
+                <Text className="block text-sm text-gray-700">运费预算</Text>
+                <Text className="block text-xs text-gray-400 mt-1">预估一趟利润</Text>
+              </View>
 
-              <Button
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-full h-12"
-                onClick={() => goToAddRecord('expense')}
+              <View 
+                className="flex-1 bg-blue-50 rounded-xl py-4 flex flex-col items-center"
+                onClick={() => Taro.switchTab({ url: '/pages/add-record/index' })}
               >
-                <TrendingDown size={18} color="#ffffff" />
-                <Text className="block ml-1">记支出</Text>
-              </Button>
+                <Text className="block text-3xl mb-1">✏️</Text>
+                <Text className="block text-sm text-gray-700">快速记账</Text>
+                <Text className="block text-xs text-gray-400 mt-1">记录收支</Text>
+              </View>
             </View>
           </CardContent>
         </Card>
