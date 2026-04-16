@@ -3,6 +3,7 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/add-record/index',
     'pages/freight-calc/index',
+    'pages/shipment/index',
     'pages/stats/index',
     'pages/profile/index'
   ],
@@ -31,10 +32,10 @@ export default defineAppConfig({
         selectedIconPath: './assets/tabbar/circle-plus-active.png'
       },
       {
-        pagePath: 'pages/freight-calc/index',
-        text: '预算',
-        iconPath: './assets/tabbar/calculator.png',
-        selectedIconPath: './assets/tabbar/calculator-active.png'
+        pagePath: 'pages/shipment/index',
+        text: '运单',
+        iconPath: './assets/tabbar/package.png',
+        selectedIconPath: './assets/tabbar/package-active.png'
       },
       {
         pagePath: 'pages/stats/index',
