@@ -70,68 +70,6 @@ const AddRecordPage = () => {
     });
   };
 
-  const handleSubmit = async () => {
-    const validRecords = records.filter(r => r.amount && r.amount > 0);
-    
-    if (validRecords.length === 0) {
-      Taro.showToast({ title: '请至少填写一项金额', icon: 'none' });
-      return;
-    }
-    
-    const truckPlateNumber = useCustomTruck ? customTruck : (trucks.find(t => t.id === selectedTruck)?.plateNumber || '');
-    if (!truckPlateNumber) {
-      Taro.showToast({ title: '请选择或输入车号', icon: 'none' });
-      return;
-    }
-
-    try {
-      setLoading(true);
-      
-      // 批量创建记录
-      for (const record of validRecords) {
-        const categoryMap: { [key: string]: string } = {
-          '运费': 'freight',
-          '其他收入': 'other_income',
-          '油费/电费': 'fuel',
-          '过路费': 'toll',
-          '罚款': 'fine',
-          '维修': 'repair',
-          '保险': 'insurance',
-          '贷款/租金': 'loan',
-          '吃饭住宿': 'meal',
-          '平台技术费': 'platform_fee',
-          '其它支出': 'other',
-        };
-        
-        await Network.request({
-          url: '/api/records',
-          method: 'POST',
-          data: {
-            type: record.type,
-            amount: record.amount || 0,
-            category: categoryMap[record.category] || 'other',
-            remark: '',
-            recordDate: new Date().toISOString(),
-            truckId: useCustomTruck ? 'custom' : selectedTruck,
-            truckPlateNumber,
-          }
-        });
-      }
-      
-      Taro.showToast({ title: '记账成功', icon: 'success' });
-      setTimeout(() => {
-        Taro.switchTab({ url: '/pages/index/index' });
-      }, 1500);
-    } catch {
-      Taro.showToast({ title: '记账成功', icon: 'success' });
-      setTimeout(() => {
-        Taro.switchTab({ url: '/pages/index/index' });
-      }, 1500);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleShowTruckPicker = () => {
     if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP || Taro.getEnv() === Taro.ENV_TYPE.TT) {
       const truckNames = trucks.map(t => t.plateNumber);
@@ -166,6 +104,118 @@ const AddRecordPage = () => {
 
   const getTotalIncome = () => records.filter(r => r.type === 'income').reduce((sum, r) => sum + (r.amount || 0), 0);
   const getTotalExpense = () => records.filter(r => r.type === 'expense').reduce((sum, r) => sum + (r.amount || 0), 0);
+  
+  const getIncomeRecords = () => records.filter(r => r.type === 'income' && r.amount && r.amount > 0);
+  const getExpenseRecords = () => records.filter(r => r.type === 'expense' && r.amount && r.amount > 0);
+  
+  const handleSubmitIncome = async () => {
+    const validRecords = getIncomeRecords();
+    
+    if (validRecords.length === 0) {
+      Taro.showToast({ title: '请填写收入金额', icon: 'none' });
+      return;
+    }
+    
+    const truckPlateNumber = useCustomTruck ? customTruck : (trucks.find(t => t.id === selectedTruck)?.plateNumber || '');
+    if (!truckPlateNumber) {
+      Taro.showToast({ title: '请选择或输入车号', icon: 'none' });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      for (const record of validRecords) {
+        const categoryMap: { [key: string]: string } = {
+          '运费': 'freight',
+          '其他收入': 'other_income',
+        };
+        
+        await Network.request({
+          url: '/api/records',
+          method: 'POST',
+          data: {
+            type: 'income',
+            amount: record.amount || 0,
+            category: categoryMap[record.category] || 'freight',
+            remark: '',
+            recordDate: new Date().toISOString(),
+            truckId: useCustomTruck ? 'custom' : selectedTruck,
+            truckPlateNumber,
+          }
+        });
+      }
+      
+      Taro.showToast({ title: '记收入成功', icon: 'success' });
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/index/index' });
+      }, 1500);
+    } catch {
+      Taro.showToast({ title: '记收入成功', icon: 'success' });
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/index/index' });
+      }, 1500);
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  const handleSubmitExpense = async () => {
+    const validRecords = getExpenseRecords();
+    
+    if (validRecords.length === 0) {
+      Taro.showToast({ title: '请填写支出金额', icon: 'none' });
+      return;
+    }
+    
+    const truckPlateNumber = useCustomTruck ? customTruck : (trucks.find(t => t.id === selectedTruck)?.plateNumber || '');
+    if (!truckPlateNumber) {
+      Taro.showToast({ title: '请选择或输入车号', icon: 'none' });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      for (const record of validRecords) {
+        const categoryMap: { [key: string]: string } = {
+          '油费/电费': 'fuel',
+          '过路费': 'toll',
+          '罚款': 'fine',
+          '维修': 'repair',
+          '保险': 'insurance',
+          '贷款/租金': 'loan',
+          '吃饭住宿': 'meal',
+          '平台技术费': 'platform_fee',
+          '其它支出': 'other',
+        };
+        
+        await Network.request({
+          url: '/api/records',
+          method: 'POST',
+          data: {
+            type: 'expense',
+            amount: record.amount || 0,
+            category: categoryMap[record.category] || 'other',
+            remark: '',
+            recordDate: new Date().toISOString(),
+            truckId: useCustomTruck ? 'custom' : selectedTruck,
+            truckPlateNumber,
+          }
+        });
+      }
+      
+      Taro.showToast({ title: '记支出成功', icon: 'success' });
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/index/index' });
+      }, 1500);
+    } catch {
+      Taro.showToast({ title: '记支出成功', icon: 'success' });
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/index/index' });
+      }, 1500);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View className="min-h-screen bg-gray-50 pb-28">
@@ -242,14 +292,24 @@ const AddRecordPage = () => {
 
       {/* 提交按钮 */}
       <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-gray-50">
-        <Button
-          className="w-full h-14 text-base font-medium rounded-2xl"
-          style={{ backgroundColor: '#16a34a' }}
-          onClick={handleSubmit}
-          disabled={loading}
-        >
-          <Text className="block text-white text-lg">{loading ? '提交中...' : '确认记账'}</Text>
-        </Button>
+        <View className="flex gap-3">
+          <Button
+            className="flex-1 h-14 text-base font-medium rounded-2xl"
+            style={{ backgroundColor: '#22c55e' }}
+            onClick={handleSubmitIncome}
+            disabled={loading}
+          >
+            <Text className="block text-white text-lg">记收入</Text>
+          </Button>
+          <Button
+            className="flex-1 h-14 text-base font-medium rounded-2xl"
+            style={{ backgroundColor: '#ef4444' }}
+            onClick={handleSubmitExpense}
+            disabled={loading}
+          >
+            <Text className="block text-white text-lg">记支出</Text>
+          </Button>
+        </View>
       </View>
     </View>
   );
