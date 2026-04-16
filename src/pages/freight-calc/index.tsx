@@ -128,7 +128,7 @@ export default function FreightCalculator() {
     <View className="min-h-screen bg-gray-50 pb-6">
       {/* 顶部 */}
       <View className="px-4 py-4" style={{ backgroundColor: '#16a34a' }}>
-        <Text className="block text-white text-lg font-medium">运费粗计算</Text>
+        <Text className="block text-white text-lg font-medium">预算</Text>
       </View>
 
       {/* 输入区域 */}
