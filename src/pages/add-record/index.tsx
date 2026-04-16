@@ -169,8 +169,14 @@ const AddRecordPage = () => {
   return (
     <View className="min-h-screen bg-gray-50 pb-28">
       {/* 顶部标题 */}
-      <View className="px-4 py-4" style={{ backgroundColor: '#16a34a' }}>
+      <View className="px-4 py-4 flex items-center justify-between" style={{ backgroundColor: '#16a34a' }}>
         <Text className="block text-white text-lg font-medium">记账</Text>
+        <View 
+          className="px-3 py-1 bg-white bg-opacity-20 rounded-full flex items-center"
+          onClick={() => Taro.switchTab({ url: '/pages/profile/index' })}
+        >
+          <Text className="block text-white text-sm">我的</Text>
+        </View>
       </View>
 
       {/* 表单区域 */}

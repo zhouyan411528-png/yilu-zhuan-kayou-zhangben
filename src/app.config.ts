@@ -3,7 +3,8 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/add-record/index',
     'pages/records/index',
-    'pages/stats/index'
+    'pages/stats/index',
+    'pages/profile/index'
   ],
   window: {
     backgroundTextStyle: 'light',
@@ -40,6 +41,12 @@ export default defineAppConfig({
         text: '统计',
         iconPath: './assets/tabbar/chart-bar.png',
         selectedIconPath: './assets/tabbar/chart-bar-active.png'
+      },
+      {
+        pagePath: 'pages/profile/index',
+        text: '我的',
+        iconPath: './assets/tabbar/user.png',
+        selectedIconPath: './assets/tabbar/user-active.png'
       }
     ]
   }
