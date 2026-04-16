@@ -128,14 +128,14 @@ export default function FreightCalculator() {
     <View className="min-h-screen bg-gray-50 pb-6">
       {/* 顶部 */}
       <View className="px-4 py-4" style={{ backgroundColor: '#16a34a' }}>
-        <Text className="block text-white text-lg font-medium">预算</Text>
+        <Text className="block text-white text-lg">预算</Text>
       </View>
 
       {/* 输入区域 */}
       <View className="px-4 mt-4">
         <Card className="rounded-2xl">
           <CardContent className="p-4">
-            <Text className="block text-base font-medium text-gray-800 mb-3">基本输入</Text>
+            <Text className="block text-base text-gray-800 mb-3">基本输入</Text>
             
             <View className="flex items-center justify-between py-3 border-b border-gray-100">
               <Text className="block text-sm text-gray-600">运费报价(元)</Text>
@@ -179,7 +179,7 @@ export default function FreightCalculator() {
               </View>
             </View>
 
-            <Text className="block text-base font-medium text-gray-800 mt-4 mb-3">成本系数</Text>
+            <Text className="block text-base text-gray-800 mt-4 mb-3">成本系数</Text>
 
             <View className="flex items-center justify-between py-3 border-b border-gray-100">
               <Text className="block text-sm text-gray-600">油耗(升/百公里)</Text>
@@ -229,44 +229,44 @@ export default function FreightCalculator() {
       <View className="px-4 mt-4">
         <Card className="rounded-2xl">
           <CardContent className="p-4">
-            <Text className="block text-base font-medium text-gray-800 mb-3">预估结果</Text>
+            <Text className="block text-base text-gray-800 mb-3">预估结果</Text>
             
             <View className="flex items-center justify-between py-3 border-b border-gray-100">
               <Text className="block text-sm text-gray-600">油费成本</Text>
-              <Text className="block text-sm font-medium text-gray-800">¥{fuelCost.toFixed(2)}</Text>
+              <Text className="block text-sm text-gray-800">¥{fuelCost.toFixed(2)}</Text>
             </View>
 
             <View className="flex items-center justify-between py-3 border-b border-gray-100">
               <Text className="block text-sm text-gray-600">高速费</Text>
-              <Text className="block text-sm font-medium text-gray-800">¥{tollCost.toFixed(2)}</Text>
+              <Text className="block text-sm text-gray-800">¥{tollCost.toFixed(2)}</Text>
             </View>
 
             <View className="flex items-center justify-between py-3 border-b border-gray-100">
               <Text className="block text-sm text-gray-600">杂费</Text>
-              <Text className="block text-sm font-medium text-gray-800">¥{parseFloat(misc || '0').toFixed(2)}</Text>
+              <Text className="block text-sm text-gray-800">¥{parseFloat(misc || '0').toFixed(2)}</Text>
             </View>
 
             <View className="flex items-center justify-between py-3 border-b border-gray-100 bg-gray-50 -mx-4 px-4">
-              <Text className="block text-sm font-medium text-gray-700">预估总成本</Text>
-              <Text className="block text-sm font-medium text-gray-800">¥{totalCost.toFixed(2)}</Text>
+              <Text className="block text-sm text-gray-700">预估总成本</Text>
+              <Text className="block text-sm text-gray-800">¥{totalCost.toFixed(2)}</Text>
             </View>
 
             <View className="flex items-center justify-between py-3 mt-2 bg-gray-50 -mx-4 px-4">
               <Text className="block text-sm text-gray-600">运费报价</Text>
-              <Text className="block text-sm font-medium text-gray-800">¥{parseFloat(freight || '0').toFixed(2)}</Text>
+              <Text className="block text-sm text-gray-800">¥{parseFloat(freight || '0').toFixed(2)}</Text>
             </View>
 
             {/* 毛利 */}
             <View className={`mt-4 p-4 rounded-xl ${profit >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
               <View className="flex items-center justify-between">
-                <Text className="block text-base font-medium text-gray-800">预估毛利</Text>
+                <Text className="block text-base text-gray-800">预估毛利</Text>
                 <Text className={`block text-xl font-bold ${profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                   ¥{profit.toFixed(2)}
                 </Text>
               </View>
               <View className="flex items-center justify-between mt-2">
                 <Text className="block text-sm text-gray-600">每公里利润</Text>
-                <Text className={`block text-base font-medium ${profitPerKm >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                <Text className={`block text-base ${profitPerKm >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                   {profitPerKm >= 0 ? '+' : ''}{profitPerKm.toFixed(2)}元/km
                 </Text>
               </View>
@@ -275,13 +275,13 @@ export default function FreightCalculator() {
             {/* 亏损警告 */}
             {profit < 0 && (
               <View className="mt-3 p-3 bg-red-100 rounded-xl">
-                <Text className="block text-sm text-red-600 font-medium">⚠️ 当前报价亏损</Text>
+                <Text className="block text-sm text-red-600">⚠️ 当前报价亏损</Text>
                 <Text className="block text-sm text-red-500 mt-1">建议报价: ¥{suggestedPrice.toFixed(2)} (含10%利润)</Text>
               </View>
             )}
 
             <Button className="w-full mt-4 h-12 rounded-xl" style={{ backgroundColor: '#16a34a' }} onClick={saveRecord}>
-              <Text className="block text-white font-medium">保存此估算</Text>
+              <Text className="block text-white">保存此估算</Text>
             </Button>
           </CardContent>
         </Card>
@@ -290,7 +290,7 @@ export default function FreightCalculator() {
       {/* 历史记录 */}
       {records.length > 0 && (
         <View className="px-4 mt-4">
-          <Text className="block text-base font-medium text-gray-800 mb-3">历史记录</Text>
+          <Text className="block text-base text-gray-800 mb-3">历史记录</Text>
           {records.map((record) => (
             <Card key={record.id} className="rounded-xl mb-2">
               <CardContent className="p-3">
@@ -300,10 +300,10 @@ export default function FreightCalculator() {
                     onClick={() => loadRecord(record)}
                   >
                     <View className="flex items-center gap-2">
-                      <Text className="block text-sm font-medium text-gray-800">¥{record.freight}</Text>
+                      <Text className="block text-sm text-gray-800">¥{record.freight}</Text>
                       <Text className="block text-xs text-gray-400">|</Text>
                       <Text className="block text-sm text-gray-600">{record.mileage}km</Text>
-                      <Text className={`block text-sm font-medium ${record.profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                      <Text className={`block text-sm ${record.profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                         {record.profit >= 0 ? '+' : ''}{record.profit.toFixed(0)}
                       </Text>
                     </View>
