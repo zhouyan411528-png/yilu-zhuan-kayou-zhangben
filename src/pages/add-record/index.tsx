@@ -259,12 +259,20 @@ const AddRecordPage = () => {
 
         {/* 合计 */}
         <View className="flex items-center justify-between px-4 py-4 bg-white rounded-2xl">
-          <Text className="block text-base font-medium text-gray-800">合计</Text>
-          <View className="flex items-center gap-3">
-            <Text className="block text-sm text-green-600">收 {getTotalIncome()}</Text>
-            <Text className="block text-sm text-red-500">支 {getTotalExpense()}</Text>
-            <Text className="block text-base font-bold text-gray-800">
-              ¥{(getTotalIncome() - getTotalExpense()).toFixed(2)}
+          <View className="flex flex-col gap-1">
+            <View className="flex items-center gap-2">
+              <Text className="block text-sm text-green-600">收入</Text>
+              <Text className="block text-sm font-medium text-green-600">+{getTotalIncome()}</Text>
+            </View>
+            <View className="flex items-center gap-2">
+              <Text className="block text-sm text-red-500">支出</Text>
+              <Text className="block text-sm font-medium text-red-500">-{getTotalExpense()}</Text>
+            </View>
+          </View>
+          <View className="flex flex-col items-end gap-1">
+            <Text className="block text-sm text-gray-500">结余</Text>
+            <Text className={`block text-lg font-bold ${getTotalIncome() - getTotalExpense() >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+              {getTotalIncome() - getTotalExpense() >= 0 ? '+' : ''}{(getTotalIncome() - getTotalExpense()).toFixed(2)}
             </Text>
           </View>
         </View>
