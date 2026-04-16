@@ -4,7 +4,7 @@ export default defineAppConfig({
     'pages/add-record/index',
     'pages/records/index',
     'pages/stats/index',
-    'pages/profile/index'
+    'pages/freight-calc/index'
   ],
   window: {
     backgroundTextStyle: 'light',
@@ -43,10 +43,10 @@ export default defineAppConfig({
         selectedIconPath: './assets/tabbar/chart-bar-active.png'
       },
       {
-        pagePath: 'pages/profile/index',
-        text: '我的',
-        iconPath: './assets/tabbar/user.png',
-        selectedIconPath: './assets/tabbar/user-active.png'
+        pagePath: 'pages/freight-calc/index',
+        text: '计算',
+        iconPath: './assets/tabbar/calculator.png',
+        selectedIconPath: './assets/tabbar/calculator-active.png'
       }
     ]
   }
