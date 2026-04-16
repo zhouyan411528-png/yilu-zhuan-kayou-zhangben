@@ -1,11 +1,11 @@
-import { View, Text } from '@tarojs/components';
+import { View, Text, Image } from '@tarojs/components';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Network } from '@/network';
 import { 
   TrendingUp, TrendingDown, Wallet, Fuel, Route, 
-  CircleDollarSign, Truck
+  CircleDollarSign, Truck, User
 } from 'lucide-react-taro';
 import Taro from '@tarojs/taro';
 
@@ -26,6 +26,11 @@ interface TruckItem {
   plateNumber: string;
 }
 
+interface UserInfo {
+  avatarUrl: string;
+  nickName: string;
+}
+
 const IndexPage = () => {
   const [todayStats, setTodayStats] = useState<TodayStats>({
     income: 0,
@@ -42,8 +47,16 @@ const IndexPage = () => {
   ]);
   const [selectedTruck, setSelectedTruck] = useState<string>('all');
   const [showTruckPicker, setShowTruckPicker] = useState(false);
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [isLogin, setIsLogin] = useState(false);
 
   useEffect(() => {
+    // 检查本地存储的登录状态
+    const storedUser = Taro.getStorageSync('userInfo');
+    if (storedUser) {
+      setUserInfo(storedUser);
+      setIsLogin(true);
+    }
     fetchData();
   }, [selectedTruck]);
 
@@ -103,7 +116,6 @@ const IndexPage = () => {
   };
 
   const goToAddRecord = (_type: 'income' | 'expense', _category?: string) => {
-    // 使用 switchTab 跳转到 TabBar 页面
     Taro.switchTab({ url: '/pages/add-record/index' });
   };
 
@@ -118,7 +130,6 @@ const IndexPage = () => {
   };
 
   const handleShowPicker = () => {
-    // 使用小程序原生 actionSheet 或自定义弹窗
     if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP || Taro.getEnv() === Taro.ENV_TYPE.TT) {
       const truckNames = trucks.map(t => t.plateNumber);
       Taro.showActionSheet({
@@ -131,29 +142,111 @@ const IndexPage = () => {
         }
       });
     } else {
-      // H5 端使用自定义弹窗
       setShowTruckPicker(true);
     }
   };
 
+  // 微信登录
+  const handleWxLogin = () => {
+    if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP) {
+      // 微信小程序登录
+      Taro.getUserProfile({
+        desc: '用于完善会员资料',
+        success: (res) => {
+          const user = {
+            avatarUrl: res.userInfo.avatarUrl,
+            nickName: res.userInfo.nickName
+          };
+          setUserInfo(user);
+          setIsLogin(true);
+          Taro.setStorageSync('userInfo', user);
+          Taro.showToast({ title: '登录成功', icon: 'success' });
+        },
+        fail: () => {
+          Taro.showToast({ title: '登录失败', icon: 'none' });
+        }
+      });
+    } else if (Taro.getEnv() === Taro.ENV_TYPE.TT) {
+      // 抖音小程序登录
+      Taro.getUserInfo({
+        success: (res) => {
+          const user = {
+            avatarUrl: res.userInfo.avatarUrl,
+            nickName: res.userInfo.nickName
+          };
+          setUserInfo(user);
+          setIsLogin(true);
+          Taro.setStorageSync('userInfo', user);
+          Taro.showToast({ title: '登录成功', icon: 'success' });
+        },
+        fail: () => {
+          Taro.showToast({ title: '登录失败', icon: 'none' });
+        }
+      });
+    } else {
+      // H5端模拟登录
+      const mockUser = {
+        avatarUrl: 'https://picsum.photos/100/100?random=1',
+        nickName: '货车司机'
+      };
+      setUserInfo(mockUser);
+      setIsLogin(true);
+      Taro.setStorageSync('userInfo', mockUser);
+      Taro.showToast({ title: '登录成功', icon: 'success' });
+    }
+  };
+
+  // 退出登录
+  const handleLogout = () => {
+    Taro.removeStorageSync('userInfo');
+    setUserInfo(null);
+    setIsLogin(false);
+    Taro.showToast({ title: '已退出登录', icon: 'success' });
+  };
+
   return (
-    <View className="min-h-screen bg-gray-100">
+    <View className="min-h-screen bg-gray-100 pb-safe">
       {/* 顶部标题栏 */}
       <View style={{ backgroundColor: '#16a34a' }} className="px-4 pt-3 pb-4">
         <View className="flex items-center justify-between">
           <Text className="block text-white text-lg font-semibold">货车记账</Text>
+          
+          {/* 用户信息/登录按钮 */}
+          {isLogin && userInfo ? (
+            <View className="flex items-center gap-2" onClick={handleLogout}>
+              <Image 
+                src={userInfo.avatarUrl} 
+                className="w-8 h-8 rounded-full bg-white"
+                mode="aspectFill"
+              />
+              <Text className="block text-white text-sm">{userInfo.nickName}</Text>
+            </View>
+          ) : (
+            <View 
+              className="flex items-center gap-1 bg-white rounded-full px-3 py-1"
+              onClick={handleWxLogin}
+            >
+              <User size={16} color="#16a34a" />
+              <Text className="block text-sm text-primary">登录</Text>
+            </View>
+          )}
+        </View>
+        
+        {/* 车辆选择 */}
+        <View className="mt-3">
           <View 
-            className="flex items-center gap-1 bg-white rounded-full px-3 py-1"
+            className="inline-flex items-center gap-1 bg-white rounded-full px-3 py-1"
             onClick={handleShowPicker}
           >
             <Truck size={16} color="#16a34a" />
             <Text className="block text-sm text-primary">{getCurrentTruckName()}</Text>
+            <Text className="block text-gray-400 text-xs">▼</Text>
           </View>
         </View>
       </View>
 
       {/* 卡片区域 */}
-      <View className="px-3 -mt-3">
+      <View className="px-3 -mt-3 pb-20">
         {/* 今日概览卡片 */}
         <Card className="mb-3 rounded-xl shadow-md">
           <CardContent className="p-4">
