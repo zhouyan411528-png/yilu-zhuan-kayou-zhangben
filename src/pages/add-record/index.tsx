@@ -138,12 +138,13 @@ const AddRecordPage = () => {
         <Text className="block text-white text-lg font-medium">记账</Text>
       </View>
 
-      {/* 金额输入区域 - 放大 */}
-      <View className="bg-white px-4 py-10 mb-3">
-        <View className="flex items-center justify-center py-4">
-          <Text className="block text-7xl font-bold text-gray-800 mr-3">¥</Text>
+      {/* 表单区域 */}
+      <View className="mx-4 mt-4 bg-white rounded-3xl p-5 shadow-sm">
+        {/* 金额输入 */}
+        <View className="flex items-center border-b border-gray-100 pb-4 mb-4">
+          <Text className="block text-4xl font-bold text-gray-800 mr-2">¥</Text>
           <Input
-            className="text-7xl font-bold bg-transparent border-none p-0 h-auto w-56"
+            className="flex-1 text-4xl font-bold bg-transparent border-none p-0 h-auto"
             type="digit"
             placeholder="0"
             placeholderClass="text-gray-300"
@@ -151,11 +152,9 @@ const AddRecordPage = () => {
             onInput={(e) => setAmount((e as any).detail.value)}
           />
         </View>
-      </View>
 
-      {/* 收支切换 */}
-      <View className="bg-white px-4 pb-4">
-        <View className="flex bg-gray-100 rounded-xl p-1">
+        {/* 收支切换 */}
+        <View className="flex bg-gray-100 rounded-xl p-1 mb-4">
           <View
             className="flex-1 py-3 rounded-lg text-center"
             style={{
@@ -191,15 +190,13 @@ const AddRecordPage = () => {
             </Text>
           </View>
         </View>
-      </View>
 
-      {/* 项目列表 */}
-      <View className="bg-white px-4 py-4">
-        <View className="flex flex-wrap gap-3">
+        {/* 项目列表 */}
+        <View className="flex flex-wrap gap-2 mb-4">
           {filteredItems.map((item) => (
             <View
               key={item.id}
-              className="px-5 py-4 rounded-2xl flex items-center gap-3"
+              className="px-4 py-3 rounded-xl flex items-center gap-2"
               style={{
                 backgroundColor: category === item.id 
                   ? (item.type === 'income' ? '#f0fdf4' : '#fef2f2')
@@ -209,35 +206,34 @@ const AddRecordPage = () => {
               }}
               onClick={() => setCategory(item.id)}
             >
-              <Text style={{ fontSize: 24 }}>{item.icon}</Text>
+              <Text style={{ fontSize: 20 }}>{item.icon}</Text>
               <Text 
-                className="block text-base font-medium"
+                className="block text-sm font-medium"
                 style={{ color: category === item.id ? item.color : '#333' }}
               >
                 {item.name}
               </Text>
               {category === item.id && (
-                <CircleCheck size={18} color={item.color} />
+                <CircleCheck size={16} color={item.color} />
               )}
             </View>
           ))}
         </View>
-      </View>
 
-      {/* 车号 */}
-      <View className="bg-white px-4 py-4 mt-3">
+        {/* 车号 */}
         <View 
-          className="px-4 py-4 bg-gray-50 rounded-2xl"
+          className="px-4 py-3 bg-gray-50 rounded-xl flex items-center justify-between"
           onClick={handleShowTruckPicker}
         >
-          <Text className="block text-lg text-gray-800">{getCurrentTruckName()}</Text>
+          <Text className="block text-base text-gray-800">{getCurrentTruckName()}</Text>
+          <Text className="block text-gray-400">›</Text>
         </View>
         
         {showTruckInput && (
-          <View className="mt-3 bg-gray-50 rounded-2xl px-4 py-3 flex items-center">
-            <Text className="block text-base text-gray-500 mr-3">输入车号:</Text>
+          <View className="mt-3 bg-gray-50 rounded-xl px-4 py-3 flex items-center">
+            <Text className="block text-sm text-gray-500 mr-2">输入:</Text>
             <Input
-              className="flex-1 bg-transparent border-none p-0 h-auto text-lg"
+              className="flex-1 bg-transparent border-none p-0 h-auto text-base"
               placeholder="如: 京A12345"
               value={customTruck}
               onInput={(e) => setCustomTruck((e as any).detail.value)}
