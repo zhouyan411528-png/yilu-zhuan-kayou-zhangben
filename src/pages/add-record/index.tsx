@@ -1,6 +1,5 @@
 import { View, Text } from '@tarojs/components';
 import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Network } from '@/network';
 import Taro from '@tarojs/taro';
@@ -35,8 +34,7 @@ const AddRecordPage = () => {
   const [records, setRecords] = useState<RecordItem[]>(
     recordItems.map(item => ({ ...item, amount: 0 }))
   );
-  const [loading, setLoading] = useState(false);
-  const [trucks, setTrucks] = useState<TruckItem[]>([]);
+    const [trucks, setTrucks] = useState<TruckItem[]>([]);
   const [selectedTruck, setSelectedTruck] = useState('');
   const [customTruck, setCustomTruck] = useState('');
   const [useCustomTruck, setUseCustomTruck] = useState(false);
@@ -123,7 +121,6 @@ const AddRecordPage = () => {
     }
 
     try {
-      setLoading(true);
       for (const record of validRecords) {
         const categoryMap: { [key: string]: string } = {
           '运费': 'freight',
@@ -154,8 +151,6 @@ const AddRecordPage = () => {
       setTimeout(() => {
         Taro.switchTab({ url: '/pages/index/index' });
       }, 1500);
-    } finally {
-      setLoading(false);
     }
   };
   
@@ -174,7 +169,6 @@ const AddRecordPage = () => {
     }
 
     try {
-      setLoading(true);
       for (const record of validRecords) {
         const categoryMap: { [key: string]: string } = {
           '油费/电费': 'fuel',
@@ -212,8 +206,6 @@ const AddRecordPage = () => {
       setTimeout(() => {
         Taro.switchTab({ url: '/pages/index/index' });
       }, 1500);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -292,23 +284,21 @@ const AddRecordPage = () => {
 
       {/* 提交按钮 */}
       <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-gray-50">
-        <View className="flex gap-3">
-          <Button
-            className="flex-1 h-14 text-base font-medium rounded-2xl"
-            style={{ backgroundColor: '#22c55e' }}
+        <View className="flex gap-4">
+          <View 
+            className="flex-1 bg-green-500 rounded-2xl py-4 flex flex-col items-center"
             onClick={handleSubmitIncome}
-            disabled={loading}
           >
-            <Text className="block text-white text-lg">记收入</Text>
-          </Button>
-          <Button
-            className="flex-1 h-14 text-base font-medium rounded-2xl"
-            style={{ backgroundColor: '#ef4444' }}
+            <Text className="block text-white text-2xl font-bold">+</Text>
+            <Text className="block text-white text-sm mt-1">记收入</Text>
+          </View>
+          <View 
+            className="flex-1 bg-red-500 rounded-2xl py-4 flex flex-col items-center"
             onClick={handleSubmitExpense}
-            disabled={loading}
           >
-            <Text className="block text-white text-lg">记支出</Text>
-          </Button>
+            <Text className="block text-white text-2xl font-bold">-</Text>
+            <Text className="block text-white text-sm mt-1">记支出</Text>
+          </View>
         </View>
       </View>
     </View>
