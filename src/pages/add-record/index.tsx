@@ -3,9 +3,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Network } from '@/network';
-import { 
-  Fuel, Route, Wrench, Utensils, CircleCheck
-} from 'lucide-react-taro';
+import { CircleCheck } from 'lucide-react-taro';
 import Taro from '@tarojs/taro';
 
 interface TruckItem {
@@ -13,18 +11,15 @@ interface TruckItem {
   plateNumber: string;
 }
 
-const expenseItems = [
-  { id: 'fuel', name: '油费', icon: <Fuel size={20} color="#f97316" /> },
-  { id: 'toll', name: '过路费', icon: <Route size={20} color="#3b82f6" /> },
-  { id: 'loan', name: '贷款', icon: <Text style={{ fontSize: 16 }}>🏦</Text> },
-  { id: 'rent', name: '租车', icon: <Text style={{ fontSize: 16 }}>🚛</Text> },
-  { id: 'repair', name: '维修', icon: <Wrench size={20} color="#ec4899" /> },
-  { id: 'food', name: '餐饮', icon: <Utensils size={20} color="#10b981" /> },
-];
-
-const incomeItems = [
-  { id: 'freight', name: '运费', icon: <Text style={{ fontSize: 16 }}>💰</Text> },
-  { id: 'bonus', name: '其他', icon: <Text style={{ fontSize: 16 }}>💵</Text> },
+const allItems = [
+  { id: 'freight', name: '运费', type: 'income', color: '#16a34a', icon: '💰' },
+  { id: 'bonus', name: '其他', type: 'income', color: '#16a34a', icon: '💵' },
+  { id: 'fuel', name: '油费', type: 'expense', color: '#f97316', icon: '⛽' },
+  { id: 'toll', name: '过路费', type: 'expense', color: '#3b82f6', icon: '🛣️' },
+  { id: 'loan', name: '贷款', type: 'expense', color: '#ef4444', icon: '🏦' },
+  { id: 'rent', name: '租车', type: 'expense', color: '#8b5cf6', icon: '🚛' },
+  { id: 'repair', name: '维修', type: 'expense', color: '#ec4899', icon: '🔧' },
+  { id: 'food', name: '餐饮', type: 'expense', color: '#10b981', icon: '🍜' },
 ];
 
 const AddRecordPage = () => {
@@ -134,21 +129,35 @@ const AddRecordPage = () => {
     return trucks.find(t => t.id === selectedTruck)?.plateNumber || '选择车号';
   };
 
-  const currentItems = recordType === 'income' ? incomeItems : expenseItems;
-  const themeColor = recordType === 'income' ? '#16a34a' : '#ef4444';
+  const filteredItems = allItems.filter(item => item.type === recordType);
 
   return (
-    <View className="min-h-screen bg-white">
+    <View className="min-h-screen bg-gray-50 pb-24">
       {/* 顶部标题 */}
-      <View className="px-4 pt-4 pb-3" style={{ backgroundColor: themeColor }}>
+      <View className="px-4 pt-4 pb-3" style={{ backgroundColor: '#16a34a' }}>
         <Text className="block text-white text-lg font-medium">记账</Text>
       </View>
 
-      {/* 收支切换 - 左右布局 */}
-      <View className="px-4 py-4">
-        <View className="flex bg-gray-100 rounded-2xl p-1">
+      {/* 金额输入 */}
+      <View className="bg-white px-4 py-6 mb-3">
+        <View className="flex items-center justify-center">
+          <Text className="block text-5xl font-bold text-gray-800 mr-2">¥</Text>
+          <Input
+            className="text-5xl font-bold bg-transparent border-none p-0 h-auto w-48"
+            type="digit"
+            placeholder="0"
+            placeholderClass="text-gray-300"
+            value={amount}
+            onInput={(e) => setAmount((e as any).detail.value)}
+          />
+        </View>
+      </View>
+
+      {/* 收支切换 */}
+      <View className="bg-white px-4 pb-4">
+        <View className="flex bg-gray-100 rounded-xl p-1">
           <View
-            className="flex-1 py-3 rounded-xl text-center"
+            className="flex-1 py-2 rounded-lg text-center"
             style={{
               backgroundColor: recordType === 'income' ? '#16a34a' : 'transparent'
             }}
@@ -158,14 +167,14 @@ const AddRecordPage = () => {
             }}
           >
             <Text
-              className="block text-base font-medium"
+              className="block text-sm font-medium"
               style={{ color: recordType === 'income' ? '#fff' : '#666' }}
             >
               收入
             </Text>
           </View>
           <View
-            className="flex-1 py-3 rounded-xl text-center"
+            className="flex-1 py-2 rounded-lg text-center"
             style={{
               backgroundColor: recordType === 'expense' ? '#ef4444' : 'transparent'
             }}
@@ -175,7 +184,7 @@ const AddRecordPage = () => {
             }}
           >
             <Text
-              className="block text-base font-medium"
+              className="block text-sm font-medium"
               style={{ color: recordType === 'expense' ? '#fff' : '#666' }}
             >
               支出
@@ -184,56 +193,39 @@ const AddRecordPage = () => {
         </View>
       </View>
 
-      {/* 金额输入 */}
-      <View className="px-4 py-2">
-        <View className="flex items-center">
-          <Text className="block text-5xl font-bold mr-2" style={{ color: themeColor }}>¥</Text>
-          <Input
-            className="flex-1 text-5xl font-bold bg-transparent border-none p-0 h-auto"
-            type="digit"
-            placeholder="0"
-            placeholderClass="placeholder-gray-300"
-            value={amount}
-            onInput={(e) => setAmount((e as any).detail.value)}
-          />
-        </View>
-      </View>
-
       {/* 项目列表 */}
-      <View className="px-4 mt-4">
-        <Text className="block text-sm text-gray-500 mb-2">选择项目</Text>
+      <View className="bg-white px-4 py-3">
         <View className="flex flex-wrap gap-2">
-          {currentItems.map((item) => (
+          {filteredItems.map((item) => (
             <View
               key={item.id}
               className="px-4 py-3 rounded-xl flex items-center gap-2"
               style={{
                 backgroundColor: category === item.id 
-                  ? (recordType === 'income' ? '#f0fdf4' : '#fef2f2')
+                  ? (item.type === 'income' ? '#f0fdf4' : '#fef2f2')
                   : '#f5f5f5',
                 borderWidth: category === item.id ? 2 : 0,
-                borderColor: themeColor
+                borderColor: item.color
               }}
               onClick={() => setCategory(item.id)}
             >
-              <View>{item.icon}</View>
+              <Text style={{ fontSize: 18 }}>{item.icon}</Text>
               <Text 
                 className="block text-sm font-medium"
-                style={{ color: category === item.id ? themeColor : '#333' }}
+                style={{ color: category === item.id ? item.color : '#333' }}
               >
                 {item.name}
               </Text>
               {category === item.id && (
-                <CircleCheck size={16} color={themeColor} />
+                <CircleCheck size={16} color={item.color} />
               )}
             </View>
           ))}
         </View>
       </View>
 
-      {/* 车号选择/输入 */}
-      <View className="px-4 mt-4">
-        <Text className="block text-sm text-gray-500 mb-2">选择车号</Text>
+      {/* 车号 */}
+      <View className="bg-white px-4 py-3 mt-3">
         <View 
           className="px-4 py-3 bg-gray-50 rounded-xl"
           onClick={handleShowTruckPicker}
@@ -241,18 +233,15 @@ const AddRecordPage = () => {
           <Text className="block text-base text-gray-800">{getCurrentTruckName()}</Text>
         </View>
         
-        {/* 自定义车号输入 */}
         {showTruckInput && (
-          <View className="mt-3">
-            <View className="bg-gray-50 rounded-xl px-4 py-2 flex items-center">
-              <Text className="block text-sm text-gray-500 mr-2">输入车号:</Text>
-              <Input
-                className="flex-1 bg-transparent border-none p-0 h-auto text-base"
-                placeholder="如: 京A12345"
-                value={customTruck}
-                onInput={(e) => setCustomTruck((e as any).detail.value)}
-              />
-            </View>
+          <View className="mt-3 bg-gray-50 rounded-xl px-4 py-2 flex items-center">
+            <Text className="block text-sm text-gray-500 mr-2">输入车号:</Text>
+            <Input
+              className="flex-1 bg-transparent border-none p-0 h-auto text-base"
+              placeholder="如: 京A12345"
+              value={customTruck}
+              onInput={(e) => setCustomTruck((e as any).detail.value)}
+            />
           </View>
         )}
       </View>
@@ -261,7 +250,7 @@ const AddRecordPage = () => {
       <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-white" style={{ boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
         <Button
           className="w-full h-12 text-base font-medium rounded-xl"
-          style={{ backgroundColor: themeColor }}
+          style={{ backgroundColor: '#16a34a' }}
           onClick={handleSubmit}
           disabled={loading}
         >
