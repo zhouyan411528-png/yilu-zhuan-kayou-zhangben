@@ -19,6 +19,9 @@ interface RecordItem {
 
 const recordItems: RecordItem[] = [
   { type: 'income', category: '收入', color: '#16a34a' },
+  { type: 'income', category: '运费', color: '#16a34a' },
+  { type: 'income', category: '差价', color: '#16a34a' },
+  { type: 'income', category: '代收', color: '#16a34a' },
   { type: 'expense', category: '油费', color: '#f97316' },
   { type: 'expense', category: '加油卡', color: '#f97316' },
   { type: 'expense', category: '过路费', color: '#3b82f6' },
@@ -29,7 +32,20 @@ const recordItems: RecordItem[] = [
   { type: 'expense', category: '贷款', color: '#ec4899' },
   { type: 'expense', category: '租车', color: '#ec4899' },
   { type: 'expense', category: '轮胎', color: '#84cc16' },
-  { type: 'expense', category: '其他', color: '#6b7280' },
+  { type: 'expense', category: '吃饭', color: '#f59e0b' },
+  { type: 'expense', category: '住宿', color: '#f59e0b' },
+  { type: 'expense', category: '装卸', color: '#64748b' },
+  { type: 'expense', category: '信息费', color: '#64748b' },
+  { type: 'expense', category: '邮电费', color: '#64748b' },
+  { type: 'expense', category: '停车费', color: '#64748b' },
+  { type: 'expense', category: '行车用品', color: '#64748b' },
+  { type: 'expense', category: '意外险', color: '#06b6d4' },
+  { type: 'expense', category: '货物险', color: '#06b6d4' },
+  { type: 'expense', category: '管理费', color: '#6b7280' },
+  { type: 'expense', category: '税金', color: '#6b7280' },
+  { type: 'expense', category: '三代', color: '#6b7280' },
+  { type: 'expense', category: 'ETC', color: '#3b82f6' },
+  { type: 'expense', category: '其他', color: '#9ca3af' },
 ];
 
 const AddRecordPage = () => {
@@ -92,6 +108,9 @@ const AddRecordPage = () => {
       for (const record of validRecords) {
         const categoryMap: { [key: string]: string } = {
           '收入': 'freight',
+          '运费': 'freight',
+          '差价': 'margin',
+          '代收': 'collection',
           '油费': 'fuel',
           '加油卡': 'fuel_card',
           '过路费': 'toll',
@@ -102,6 +121,19 @@ const AddRecordPage = () => {
           '贷款': 'loan',
           '租车': 'rental',
           '轮胎': 'tire',
+          '吃饭': 'meal',
+          '住宿': 'accommodation',
+          '装卸': 'loading',
+          '信息费': 'info_fee',
+          '邮电费': 'postal',
+          '停车费': 'parking',
+          '行车用品': 'supplies',
+          '意外险': 'accident_insurance',
+          '货物险': 'cargo_insurance',
+          '管理费': 'management',
+          '税金': 'tax',
+          '三代': 'third_party',
+          'ETC': 'etc',
           '其他': 'other',
         };
         
