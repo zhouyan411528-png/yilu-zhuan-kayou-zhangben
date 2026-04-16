@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Network } from '@/network';
-import { CircleCheck } from 'lucide-react-taro';
 import Taro from '@tarojs/taro';
 
 interface TruckItem {
@@ -11,21 +10,19 @@ interface TruckItem {
   plateNumber: string;
 }
 
-const allItems = [
-  { id: 'freight', name: '运费', type: 'income', color: '#16a34a', icon: '💰' },
-  { id: 'bonus', name: '其他', type: 'income', color: '#16a34a', icon: '💵' },
-  { id: 'fuel', name: '油费', type: 'expense', color: '#f97316', icon: '⛽' },
-  { id: 'toll', name: '过路费', type: 'expense', color: '#3b82f6', icon: '🛣️' },
-  { id: 'loan', name: '贷款', type: 'expense', color: '#ef4444', icon: '🏦' },
-  { id: 'rent', name: '租车', type: 'expense', color: '#8b5cf6', icon: '🚛' },
-  { id: 'repair', name: '维修', type: 'expense', color: '#ec4899', icon: '🔧' },
-  { id: 'food', name: '餐饮', type: 'expense', color: '#10b981', icon: '🍜' },
-];
+interface RecordItem {
+  type: 'income' | 'expense';
+  category: string;
+  amount: number;
+  color: string;
+}
 
 const AddRecordPage = () => {
-  const [recordType, setRecordType] = useState<'income' | 'expense'>('expense');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('');
+  const [records, setRecords] = useState<RecordItem[]>([
+    { type: 'income', category: '收入', amount: 0, color: '#16a34a' },
+    { type: 'expense', category: '邮费', amount: 0, color: '#f97316' },
+    { type: 'expense', category: '过路费', amount: 0, color: '#3b82f6' },
+  ]);
   const [loading, setLoading] = useState(false);
   const [trucks, setTrucks] = useState<TruckItem[]>([]);
   const [selectedTruck, setSelectedTruck] = useState('');
@@ -52,13 +49,20 @@ const AddRecordPage = () => {
     }
   };
 
+  const handleAmountChange = (index: number, value: string) => {
+    const amount = parseFloat(value) || 0;
+    setRecords(prev => {
+      const newRecords = [...prev];
+      newRecords[index] = { ...newRecords[index], amount };
+      return newRecords;
+    });
+  };
+
   const handleSubmit = async () => {
-    if (!amount || parseFloat(amount) <= 0) {
-      Taro.showToast({ title: '请输入金额', icon: 'none' });
-      return;
-    }
-    if (!category) {
-      Taro.showToast({ title: '请选择项目', icon: 'none' });
+    const validRecords = records.filter(r => r.amount > 0);
+    
+    if (validRecords.length === 0) {
+      Taro.showToast({ title: '请至少填写一项金额', icon: 'none' });
       return;
     }
     
@@ -70,19 +74,30 @@ const AddRecordPage = () => {
 
     try {
       setLoading(true);
-      await Network.request({
-        url: '/api/records',
-        method: 'POST',
-        data: {
-          type: recordType,
-          amount: parseFloat(amount),
-          category,
-          remark: '',
-          recordDate: new Date().toISOString(),
-          truckId: useCustomTruck ? 'custom' : selectedTruck,
-          truckPlateNumber,
-        }
-      });
+      
+      // 批量创建记录
+      for (const record of validRecords) {
+        const categoryMap: { [key: string]: string } = {
+          '收入': 'freight',
+          '邮费': 'fuel',
+          '过路费': 'toll',
+        };
+        
+        await Network.request({
+          url: '/api/records',
+          method: 'POST',
+          data: {
+            type: record.type,
+            amount: record.amount,
+            category: categoryMap[record.category] || 'other',
+            remark: '',
+            recordDate: new Date().toISOString(),
+            truckId: useCustomTruck ? 'custom' : selectedTruck,
+            truckPlateNumber,
+          }
+        });
+      }
+      
       Taro.showToast({ title: '记账成功', icon: 'success' });
       setTimeout(() => {
         Taro.switchTab({ url: '/pages/index/index' });
@@ -129,121 +144,82 @@ const AddRecordPage = () => {
     return trucks.find(t => t.id === selectedTruck)?.plateNumber || '选择车号';
   };
 
-  const filteredItems = allItems.filter(item => item.type === recordType);
+  const getTotalIncome = () => records.filter(r => r.type === 'income').reduce((sum, r) => sum + r.amount, 0);
+  const getTotalExpense = () => records.filter(r => r.type === 'expense').reduce((sum, r) => sum + r.amount, 0);
 
   return (
-    <View className="min-h-screen bg-gray-50 pb-28">
+    <View className="min-h-screen bg-white pb-28">
       {/* 顶部标题 */}
       <View className="px-4 pt-4 pb-3" style={{ backgroundColor: '#16a34a' }}>
         <Text className="block text-white text-lg font-medium">记账</Text>
       </View>
 
       {/* 表单区域 */}
-      <View className="mx-4 mt-4 bg-white rounded-3xl p-5 shadow-sm">
-        {/* 金额输入 */}
-        <View className="flex items-center border-b border-gray-100 pb-4 mb-4">
-          <Text className="block text-4xl font-bold text-gray-800 mr-2">¥</Text>
-          <Input
-            className="flex-1 text-4xl font-bold bg-transparent border-none p-0 h-auto"
-            type="digit"
-            placeholder="0"
-            placeholderClass="text-gray-300"
-            value={amount}
-            onInput={(e) => setAmount((e as any).detail.value)}
-          />
-        </View>
-
-        {/* 收支切换 */}
-        <View className="flex bg-gray-100 rounded-xl p-1 mb-4">
-          <View
-            className="flex-1 py-3 rounded-lg text-center"
-            style={{
-              backgroundColor: recordType === 'income' ? '#16a34a' : 'transparent'
-            }}
-            onClick={() => {
-              setRecordType('income');
-              setCategory('');
-            }}
+      <View className="px-4 mt-4">
+        {/* 每行项目 + 金额输入 */}
+        {records.map((record, index) => (
+          <View 
+            key={record.category}
+            className="flex items-center justify-between py-4 border-b border-gray-100"
           >
-            <Text
-              className="block text-base font-medium"
-              style={{ color: recordType === 'income' ? '#fff' : '#666' }}
+            <Text 
+              className="block text-lg"
+              style={{ color: record.color }}
             >
-              收入
+              {record.category}
             </Text>
-          </View>
-          <View
-            className="flex-1 py-3 rounded-lg text-center"
-            style={{
-              backgroundColor: recordType === 'expense' ? '#ef4444' : 'transparent'
-            }}
-            onClick={() => {
-              setRecordType('expense');
-              setCategory('');
-            }}
-          >
-            <Text
-              className="block text-base font-medium"
-              style={{ color: recordType === 'expense' ? '#fff' : '#666' }}
-            >
-              支出
-            </Text>
-          </View>
-        </View>
-
-        {/* 项目列表 */}
-        <View className="flex flex-wrap gap-2 mb-4">
-          {filteredItems.map((item) => (
-            <View
-              key={item.id}
-              className="px-4 py-3 rounded-xl flex items-center gap-2"
-              style={{
-                backgroundColor: category === item.id 
-                  ? (item.type === 'income' ? '#f0fdf4' : '#fef2f2')
-                  : '#f5f5f5',
-                borderWidth: category === item.id ? 2 : 0,
-                borderColor: item.color
-              }}
-              onClick={() => setCategory(item.id)}
-            >
-              <Text style={{ fontSize: 20 }}>{item.icon}</Text>
-              <Text 
-                className="block text-sm font-medium"
-                style={{ color: category === item.id ? item.color : '#333' }}
-              >
-                {item.name}
-              </Text>
-              {category === item.id && (
-                <CircleCheck size={16} color={item.color} />
-              )}
+            <View className="flex items-center">
+              <Text className="block text-lg text-gray-400 mr-1">¥</Text>
+              <Input
+                className="text-lg font-medium bg-transparent border-none p-0 h-auto w-28 text-right"
+                type="digit"
+                placeholder="0"
+                placeholderClass="text-gray-300"
+                value={record.amount > 0 ? String(record.amount) : ''}
+                onInput={(e) => handleAmountChange(index, (e as any).detail.value)}
+              />
             </View>
-          ))}
+          </View>
+        ))}
+
+        {/* 合计 */}
+        <View className="flex items-center justify-between py-4 mt-2">
+          <Text className="block text-base text-gray-500">合计</Text>
+          <View className="flex items-center gap-4">
+            <Text className="block text-sm text-green-600">收 {getTotalIncome()}</Text>
+            <Text className="block text-sm text-red-500">支 {getTotalExpense()}</Text>
+            <Text className="block text-base font-bold text-gray-800">
+              ¥{(getTotalIncome() - getTotalExpense()).toFixed(2)}
+            </Text>
+          </View>
         </View>
 
         {/* 车号 */}
-        <View 
-          className="px-4 py-3 bg-gray-50 rounded-xl flex items-center justify-between"
-          onClick={handleShowTruckPicker}
-        >
-          <Text className="block text-base text-gray-800">{getCurrentTruckName()}</Text>
-          <Text className="block text-gray-400">›</Text>
-        </View>
-        
-        {showTruckInput && (
-          <View className="mt-3 bg-gray-50 rounded-xl px-4 py-3 flex items-center">
-            <Text className="block text-sm text-gray-500 mr-2">输入:</Text>
-            <Input
-              className="flex-1 bg-transparent border-none p-0 h-auto text-base"
-              placeholder="如: 京A12345"
-              value={customTruck}
-              onInput={(e) => setCustomTruck((e as any).detail.value)}
-            />
+        <View className="mt-4">
+          <View 
+            className="px-4 py-4 bg-gray-50 rounded-xl flex items-center justify-between"
+            onClick={handleShowTruckPicker}
+          >
+            <Text className="block text-base text-gray-800">{getCurrentTruckName()}</Text>
+            <Text className="block text-gray-400">›</Text>
           </View>
-        )}
+          
+          {showTruckInput && (
+            <View className="mt-3 bg-gray-50 rounded-xl px-4 py-3 flex items-center">
+              <Text className="block text-sm text-gray-500 mr-2">输入:</Text>
+              <Input
+                className="flex-1 bg-transparent border-none p-0 h-auto text-base"
+                placeholder="如: 京A12345"
+                value={customTruck}
+                onInput={(e) => setCustomTruck((e as any).detail.value)}
+              />
+            </View>
+          )}
+        </View>
       </View>
 
       {/* 提交按钮 */}
-      <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-white" style={{ boxShadow: '0 -4px 12px rgba(0,0,0,0.08)' }}>
+      <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-white">
         <Button
           className="w-full h-14 text-base font-medium rounded-2xl"
           style={{ backgroundColor: '#16a34a' }}
