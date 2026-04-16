@@ -9,6 +9,7 @@ import {
   Search, TrendingUp, Fuel, Route, Wrench, 
   Utensils, Package, CircleDollarSign, Calendar, Truck
 } from 'lucide-react-taro';
+import Taro from '@tarojs/taro';
 
 interface RecordItem {
   id: number;
@@ -48,12 +49,20 @@ const RecordsPage = () => {
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [trucks, setTrucks] = useState<TruckItem[]>([]);
+  const [trucks, setTrucks] = useState<TruckItem[]>([
+    { id: 'all', plateNumber: '全部' },
+    { id: '1', plateNumber: '京A12345' },
+    { id: '2', plateNumber: '冀B67890' },
+    { id: '3', plateNumber: '津C11111' },
+  ]);
   const [selectedTruck, setSelectedTruck] = useState<string>('all');
   const [showTruckPicker, setShowTruckPicker] = useState(false);
 
   useEffect(() => {
     fetchTrucks();
+  }, []);
+
+  useEffect(() => {
     fetchRecords();
   }, [filterType, selectedTruck]);
 
@@ -62,21 +71,9 @@ const RecordsPage = () => {
       const res = await Network.request({ url: '/api/records/trucks' });
       if (res.data?.code === 200 && res.data.data?.length > 0) {
         setTrucks([{ id: 'all', plateNumber: '全部' }, ...res.data.data]);
-      } else {
-        setTrucks([
-          { id: 'all', plateNumber: '全部' },
-          { id: '1', plateNumber: '京A12345' },
-          { id: '2', plateNumber: '冀B67890' },
-          { id: '3', plateNumber: '津C11111' },
-        ]);
       }
     } catch {
-      setTrucks([
-        { id: 'all', plateNumber: '全部' },
-        { id: '1', plateNumber: '京A12345' },
-        { id: '2', plateNumber: '冀B67890' },
-        { id: '3', plateNumber: '津C11111' },
-      ]);
+      // 使用默认数据
     }
   };
 
@@ -183,6 +180,23 @@ const RecordsPage = () => {
     }
   };
 
+  const handleShowTruckPicker = () => {
+    if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP || Taro.getEnv() === Taro.ENV_TYPE.TT) {
+      const truckNames = trucks.map(t => t.plateNumber);
+      Taro.showActionSheet({
+        itemList: truckNames,
+        success: (res) => {
+          const selected = trucks[res.tapIndex];
+          if (selected) {
+            setSelectedTruck(selected.id);
+          }
+        }
+      });
+    } else {
+      setShowTruckPicker(true);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     const today = new Date();
@@ -252,7 +266,7 @@ const RecordsPage = () => {
             {/* 车号筛选 */}
             <View 
               className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2 mb-3"
-              onClick={() => setShowTruckPicker(true)}
+              onClick={handleShowTruckPicker}
             >
               <View className="flex items-center gap-2">
                 <Truck size={16} color="#16a34a" />
@@ -403,10 +417,32 @@ const RecordsPage = () => {
         )}
       </View>
 
-      {/* 车号选择弹窗 */}
+      {/* H5端自定义弹窗 */}
       {showTruckPicker && (
-        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+        <View style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          zIndex: 999
+        }}
+          onClick={() => setShowTruckPicker(false)}
+        >
+          <View style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: '#fff',
+            borderTopLeftRadius: '16px',
+            borderTopRightRadius: '16px',
+            padding: '16px',
+            paddingBottom: '32px'
+          }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <View className="flex justify-between items-center mb-4">
               <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
               <View 
@@ -420,17 +456,19 @@ const RecordsPage = () => {
               {trucks.map(truck => (
                 <View
                   key={truck.id}
-                  className={`px-4 py-2 rounded-full ${
-                    selectedTruck === truck.id 
-                      ? 'bg-green-500' 
-                      : 'bg-gray-100'
-                  }`}
+                  className="px-4 py-2 rounded-full"
+                  style={{
+                    backgroundColor: selectedTruck === truck.id ? '#16a34a' : '#f3f4f6'
+                  }}
                   onClick={() => {
                     setSelectedTruck(truck.id);
                     setShowTruckPicker(false);
                   }}
                 >
-                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                  <Text 
+                    className="block text-sm"
+                    style={{ color: selectedTruck === truck.id ? '#fff' : '#4b5563' }}
+                  >
                     {truck.plateNumber}
                   </Text>
                 </View>

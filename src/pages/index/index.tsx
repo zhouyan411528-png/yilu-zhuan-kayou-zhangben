@@ -117,6 +117,25 @@ const IndexPage = () => {
     return truck?.plateNumber || '全部车辆';
   };
 
+  const handleShowPicker = () => {
+    // 使用小程序原生 actionSheet 或自定义弹窗
+    if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP || Taro.getEnv() === Taro.ENV_TYPE.TT) {
+      const truckNames = trucks.map(t => t.plateNumber);
+      Taro.showActionSheet({
+        itemList: truckNames,
+        success: (res) => {
+          const selected = trucks[res.tapIndex];
+          if (selected) {
+            setSelectedTruck(selected.id);
+          }
+        }
+      });
+    } else {
+      // H5 端使用自定义弹窗
+      setShowTruckPicker(true);
+    }
+  };
+
   return (
     <View className="min-h-screen bg-gray-100">
       {/* 顶部标题栏 */}
@@ -125,7 +144,7 @@ const IndexPage = () => {
           <Text className="block text-white text-lg font-semibold">货车记账</Text>
           <View 
             className="flex items-center gap-1 bg-white rounded-full px-3 py-1"
-            onClick={() => setShowTruckPicker(true)}
+            onClick={handleShowPicker}
           >
             <Truck size={16} color="#16a34a" />
             <Text className="block text-sm text-primary">{getCurrentTruckName()}</Text>
@@ -167,7 +186,7 @@ const IndexPage = () => {
               </View>
             </View>
 
-            <View className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
+            <View className="flex justify-between items-center mt-3 pt-3" style={{ borderTop: '1px solid #f3f4f6' }}>
               <View className="flex items-center gap-1">
                 <Wallet size={14} color="#2563eb" />
                 <Text className="block text-xs text-gray-500">今日结余</Text>
@@ -211,7 +230,7 @@ const IndexPage = () => {
               </View>
             </View>
 
-            <View className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
+            <View className="flex justify-between items-center mt-3 pt-3" style={{ borderTop: '1px solid #f3f4f6' }}>
               <Text className="block text-sm text-gray-500">本月净赚</Text>
               <Text className="block text-lg font-bold text-gray-800">
                 ¥{formatMoney(monthStats.income - monthStats.expense)}
@@ -279,10 +298,32 @@ const IndexPage = () => {
         </Card>
       </View>
 
-      {/* 车号选择弹窗 */}
+      {/* H5端自定义弹窗 */}
       {showTruckPicker && (
-        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+        <View style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          zIndex: 999
+        }}
+          onClick={() => setShowTruckPicker(false)}
+        >
+          <View style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: '#fff',
+            borderTopLeftRadius: '16px',
+            borderTopRightRadius: '16px',
+            padding: '16px',
+            paddingBottom: '32px'
+          }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <View className="flex justify-between items-center mb-4">
               <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
               <View 
@@ -296,14 +337,16 @@ const IndexPage = () => {
               {trucks.map(truck => (
                 <View
                   key={truck.id}
-                  className={`px-4 py-2 rounded-full ${
-                    selectedTruck === truck.id 
-                      ? 'bg-green-500 text-white' 
-                      : 'bg-gray-100 text-gray-600'
-                  }`}
+                  className="px-4 py-2 rounded-full"
+                  style={{
+                    backgroundColor: selectedTruck === truck.id ? '#16a34a' : '#f3f4f6'
+                  }}
                   onClick={() => handleTruckSelect(truck.id)}
                 >
-                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                  <Text 
+                    className="block text-sm"
+                    style={{ color: selectedTruck === truck.id ? '#fff' : '#4b5563' }}
+                  >
                     {truck.plateNumber}
                   </Text>
                 </View>

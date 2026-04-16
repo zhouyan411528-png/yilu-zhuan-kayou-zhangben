@@ -116,6 +116,23 @@ const AddRecordPage = () => {
     }
   };
 
+  const handleShowTruckPicker = () => {
+    if (Taro.getEnv() === Taro.ENV_TYPE.WEAPP || Taro.getEnv() === Taro.ENV_TYPE.TT) {
+      const truckNames = trucks.map(t => t.plateNumber);
+      Taro.showActionSheet({
+        itemList: truckNames,
+        success: (res) => {
+          const selected = trucks[res.tapIndex];
+          if (selected) {
+            setSelectedTruck(selected.id);
+          }
+        }
+      });
+    } else {
+      setShowTruckPicker(true);
+    }
+  };
+
   const getCurrentTruckName = () => {
     const truck = trucks.find(t => t.id === selectedTruck);
     return truck?.plateNumber || '选择车辆';
@@ -157,7 +174,7 @@ const AddRecordPage = () => {
         {/* 车辆选择 */}
         <Card className="rounded-xl shadow-md mb-3">
           <CardContent className="p-4">
-            <View className="flex items-center justify-between" onClick={() => setShowTruckPicker(true)}>
+            <View className="flex items-center justify-between" onClick={handleShowTruckPicker}>
               <View className="flex items-center gap-2">
                 <Truck size={20} color="#16a34a" />
                 <Text className="block text-sm text-gray-600">选择车辆</Text>
@@ -279,10 +296,32 @@ const AddRecordPage = () => {
         </Button>
       </View>
 
-      {/* 车号选择弹窗 */}
+      {/* H5端自定义弹窗 */}
       {showTruckPicker && (
-        <View className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <View className="bg-white w-full rounded-t-2xl p-4 pb-8">
+        <View style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          zIndex: 999
+        }}
+          onClick={() => setShowTruckPicker(false)}
+        >
+          <View style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: '#fff',
+            borderTopLeftRadius: '16px',
+            borderTopRightRadius: '16px',
+            padding: '16px',
+            paddingBottom: '32px'
+          }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <View className="flex justify-between items-center mb-4">
               <Text className="block text-base font-semibold text-gray-800">选择车辆</Text>
               <View 
@@ -296,17 +335,19 @@ const AddRecordPage = () => {
               {trucks.map(truck => (
                 <View
                   key={truck.id}
-                  className={`px-4 py-2 rounded-full ${
-                    selectedTruck === truck.id 
-                      ? 'bg-green-500' 
-                      : 'bg-gray-100'
-                  }`}
+                  className="px-4 py-2 rounded-full"
+                  style={{
+                    backgroundColor: selectedTruck === truck.id ? '#16a34a' : '#f3f4f6'
+                  }}
                   onClick={() => {
                     setSelectedTruck(truck.id);
                     setShowTruckPicker(false);
                   }}
                 >
-                  <Text className={`block text-sm ${selectedTruck === truck.id ? 'text-white' : 'text-gray-600'}`}>
+                  <Text 
+                    className="block text-sm"
+                    style={{ color: selectedTruck === truck.id ? '#fff' : '#4b5563' }}
+                  >
                     {truck.plateNumber}
                   </Text>
                 </View>
