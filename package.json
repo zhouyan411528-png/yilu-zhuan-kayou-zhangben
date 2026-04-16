@@ -39,6 +39,7 @@
   ],
   "dependencies": {
     "@babel/runtime": "^7.24.4",
+    "@gui-one/taro-react-echarts": "^1.1.26",
     "@tarojs/components": "4.1.9",
     "@tarojs/helper": "4.1.9",
     "@tarojs/plugin-framework-react": "4.1.9",

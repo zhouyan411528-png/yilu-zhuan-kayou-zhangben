@@ -16,6 +16,9 @@ importers:
       '@babel/runtime':
         specifier: ^7.24.4
         version: 7.28.4
+      '@gui-one/taro-react-echarts':
+        specifier: ^1.1.26
+        version: 1.1.26
       '@tarojs/components':
         specifier: 4.1.9
         version: 4.1.9(@tarojs/helper@4.1.9)(@types/react@18.3.27)(postcss@8.5.6)(rollup@3.29.5)(webpack@5.97.1(@swc/core@1.3.96))
@@ -2571,6 +2574,9 @@ packages:
   '@eslint/js@8.57.1':
     resolution: {integrity: sha512-d9zaMRSTIKDLhctzH12MtXvJKSSUhaHcjV+2Z+GK+EEY7XKpP5yR4x+N3TAcHTcu963nIr+TMcCb4DBCYX1z6Q==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@gui-one/taro-react-echarts@1.1.26':
+    resolution: {integrity: sha512-2YoltKtCwKqNjVzK9n70anFQqW9nbPZFpd9BLhIF53frwkEPAKPuIM+jxoAdxLe/CIHwoQIoA5jt4Y74Zo8axA==}
 
   '@hapi/hoek@9.3.0':
     resolution: {integrity: sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ==}
@@ -13596,6 +13602,8 @@ snapshots:
   '@eslint/js@8.41.0': {}
 
   '@eslint/js@8.57.1': {}
+
+  '@gui-one/taro-react-echarts@1.1.26': {}
 
   '@hapi/hoek@9.3.0': {}
 

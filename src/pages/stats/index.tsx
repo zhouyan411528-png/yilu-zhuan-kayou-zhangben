@@ -1,392 +1,312 @@
 import { View, Text } from '@tarojs/components';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Network } from '@/network';
-import { 
-  TrendingUp, TrendingDown, Fuel, Route, Wrench, 
-  Utensils, CircleDollarSign, PiggyBank, ArrowDownRight
-} from 'lucide-react-taro';
 
-interface MonthStats {
+// 使用简化的饼图和柱状图实现
+interface PeriodData {
   income: number;
   expense: number;
-  balance: number;
+  profit: number;
   recordCount: number;
+  totalMileage: number;
+  avgProfitPerKm: number;
+  avgProfitPerOrder: number;
 }
 
-interface CategoryStat {
-  category: string;
-  categoryName: string;
-  amount: number;
-  count: number;
-  percentage: number;
-  icon: React.ReactElement;
-  color: string;
+interface CostBreakdown {
+  fuel: number;
+  toll: number;
+  rental: number;
+  other: number;
 }
 
-interface MonthlyTrend {
-  month: string;
+interface TrendItem {
+  date: string;
   income: number;
   expense: number;
+  profit: number;
 }
 
-const iconMap: { [key: string]: React.ReactElement } = {
-  fuel: <Fuel size={16} color="#f97316" />,
-  toll: <Route size={16} color="#8b5cf6" />,
-  repair: <Wrench size={16} color="#ec4899" />,
-  food: <Utensils size={16} color="#06b6d4" />,
-  other: <CircleDollarSign size={16} color="#64748b" />,
-};
+type TimeRange = 'today' | 'yesterday' | 'thisMonth' | 'lastMonth' | 'thisYear';
 
-const colorMap: { [key: string]: string } = {
-  fuel: '#f97316',
-  toll: '#8b5cf6',
-  repair: '#ec4899',
-  food: '#06b6d4',
-  other: '#64748b',
-};
+const timeRanges = [
+  { key: 'today', label: '今日' },
+  { key: 'yesterday', label: '昨日' },
+  { key: 'thisMonth', label: '本月' },
+  { key: 'lastMonth', label: '上月' },
+  { key: 'thisYear', label: '全年' },
+];
 
-const StatsPage = () => {
-  const [monthStats, setMonthStats] = useState<MonthStats>({
-    income: 0,
-    expense: 0,
-    balance: 0,
-    recordCount: 0
-  });
-  const [categoryStats, setCategoryStats] = useState<CategoryStat[]>([]);
-  const [monthlyTrend, setMonthlyTrend] = useState<MonthlyTrend[]>([]);
-  const [loading, setLoading] = useState(true);
+// 简化的饼图组件
+const PieChart = ({ data }: { data: { name: string; value: number; color: string }[] }) => {
+  const total = data.reduce((sum, item) => sum + item.value, 0);
+  if (total === 0) return null;
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      
-      // 获取本月统计
-      const monthRes = await Network.request({ url: '/api/records/stats/month' });
-      if (monthRes.data?.code === 200) {
-        setMonthStats(monthRes.data.data);
-      }
-
-      // 获取分类统计
-      const categoryRes = await Network.request({ url: '/api/records/stats/categories' });
-      if (categoryRes.data?.code === 200) {
-        const categories: CategoryStat[] = categoryRes.data.data.map((cat: any) => ({
-          ...cat,
-          icon: iconMap[cat.category] || <CircleDollarSign size={16} color="#64748b" />,
-          color: colorMap[cat.category] || '#64748b',
-        }));
-        setCategoryStats(categories);
-      }
-
-      // 获取月度趋势
-      const trendRes = await Network.request({ url: '/api/records/stats/trend' });
-      if (trendRes.data?.code === 200) {
-        setMonthlyTrend(trendRes.data.data);
-      }
-    } catch {
-      // 使用模拟数据
-      setMonthStats({
-        income: 45800,
-        expense: 18200,
-        balance: 27600,
-        recordCount: 45
-      });
-      setCategoryStats([
-        { category: 'fuel', categoryName: '油费', amount: 8500, count: 15, percentage: 46.7, icon: <Fuel size={16} color="#f97316" />, color: '#f97316' },
-        { category: 'toll', categoryName: '过路费', amount: 5200, count: 12, percentage: 28.6, icon: <Route size={16} color="#8b5cf6" />, color: '#8b5cf6' },
-        { category: 'repair', categoryName: '维修', amount: 2800, count: 3, percentage: 15.4, icon: <Wrench size={16} color="#ec4899" />, color: '#ec4899' },
-        { category: 'food', categoryName: '餐饮', amount: 1200, count: 10, percentage: 6.6, icon: <Utensils size={16} color="#06b6d4" />, color: '#06b6d4' },
-        { category: 'other', categoryName: '其他', amount: 500, count: 5, percentage: 2.7, icon: <CircleDollarSign size={16} color="#64748b" />, color: '#64748b' },
-      ]);
-      setMonthlyTrend([
-        { month: '1月', income: 38000, expense: 15000 },
-        { month: '2月', income: 42000, expense: 16500 },
-        { month: '3月', income: 45000, expense: 17000 },
-        { month: '4月', income: 48000, expense: 18000 },
-        { month: '5月', income: 45800, expense: 18200 },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatMoney = (amount: number) => {
-    return amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
-  const getCurrentMonth = () => {
-    return new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' });
-  };
-
-  // 简单的柱状图组件
-  const SimpleBarChart = ({ data }: { data: MonthlyTrend[] }) => {
-    if (!data || data.length === 0) return null;
-    
-    const maxValue = Math.max(...data.map(d => Math.max(d.income, d.expense)));
-    
-    return (
-      <View className="flex items-end justify-between h-40 gap-2 px-2">
+  return (
+    <View className="flex items-center gap-4">
+      <View className="relative">
+        <View className="w-44 h-44 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
+          {data.map((item, index) => {
+            if (item.value === 0) return null;
+            const percentage = item.value / total;
+            const sweepAngle = percentage * 360;
+            
+            // 简化：使用渐变色块表示
+            return (
+              <View
+                key={index}
+                className="absolute"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  background: `conic-gradient(${item.color} 0deg ${sweepAngle}deg, transparent ${sweepAngle}deg)`,
+                }}
+              />
+            );
+          })}
+          <View className="w-24 h-24 rounded-full bg-white z-10 flex items-center justify-center">
+            <Text className="block text-sm text-gray-600">成本</Text>
+            <Text className="block text-lg text-gray-800">¥{total.toFixed(0)}</Text>
+          </View>
+        </View>
+      </View>
+      <View className="flex-1">
         {data.map((item, index) => (
-          <View key={index} className="flex-1 flex flex-col items-center gap-1">
-            <View className="w-full flex flex-col items-center gap-1">
-              <View 
-                className="w-full bg-primary rounded-t-sm transition-all"
-                style={{ height: `${(item.income / maxValue) * 120}px` }}
-              />
-              <View 
-                className="w-full bg-destructive rounded-t-sm transition-all"
-                style={{ height: `${(item.expense / maxValue) * 120}px` }}
-              />
+          <View key={index} className="flex items-center justify-between py-1">
+            <View className="flex items-center gap-2">
+              <View className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+              <Text className="block text-xs text-gray-600">{item.name}</Text>
             </View>
-            <Text className="block text-xs text-muted-foreground mt-1">{item.month}</Text>
+            <Text className="block text-xs text-gray-800">¥{item.value.toFixed(0)}</Text>
           </View>
         ))}
       </View>
-    );
-  };
+    </View>
+  );
+};
+
+// 简化的柱状图组件
+const BarChart = ({ data }: { data: TrendItem[] }) => {
+  if (data.length === 0) return (
+    <View className="h-40 flex items-center justify-center">
+      <Text className="block text-sm text-gray-400">暂无数据</Text>
+    </View>
+  );
+
+  const maxValue = Math.max(...data.map(d => Math.max(d.income, Math.abs(d.profit))));
 
   return (
-    <View className="min-h-screen bg-background">
-      <Tabs defaultValue="overview" className="w-full">
-        <View className="sticky top-0 z-10 bg-background border-b border-border">
-          <TabsList className="w-full grid grid-cols-3 bg-muted bg-opacity-50">
-            <TabsTrigger value="overview" className="text-xs">概览</TabsTrigger>
-            <TabsTrigger value="category" className="text-xs">分类</TabsTrigger>
-            <TabsTrigger value="trend" className="text-xs">趋势</TabsTrigger>
-          </TabsList>
+    <View className="h-44 flex items-end justify-between gap-1 px-2">
+      {data.map((item, index) => (
+        <View key={index} className="flex-1 flex flex-col items-center gap-1">
+          <View className="w-full flex flex-col-reverse items-center gap-0.5">
+            <View 
+              className="w-full bg-green-500 rounded-t-sm"
+              style={{ height: `${(item.income / maxValue) * 100}px` }}
+            />
+            <View 
+              className="w-full bg-red-400 rounded-t-sm"
+              style={{ height: `${(Math.abs(item.profit) / maxValue) * 60}px` }}
+            />
+          </View>
+          <Text className="block text-xs text-gray-400">{item.date}</Text>
         </View>
+      ))}
+    </View>
+  );
+};
 
-        {/* 概览 */}
-        <TabsContent value="overview" className="p-4">
-          <View className="flex flex-col gap-4">
-            {/* 本月汇总 */}
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-4">
-                  <View className="flex items-center justify-between">
-                    <Text className="block text-base font-semibold text-foreground">
-                      {getCurrentMonth()} 汇总
-                    </Text>
-                    <Badge variant="secondary">{monthStats.recordCount} 笔</Badge>
-                  </View>
+const StatsPage = () => {
+  const [timeRange, setTimeRange] = useState<TimeRange>('thisMonth');
+  const [trendType, setTrendType] = useState<'day' | 'month'>('month');
+  const [periodData, setPeriodData] = useState<PeriodData>({
+    income: 0,
+    expense: 0,
+    profit: 0,
+    recordCount: 0,
+    totalMileage: 0,
+    avgProfitPerKm: 0,
+    avgProfitPerOrder: 0,
+  });
+  const [costBreakdown, setCostBreakdown] = useState<CostBreakdown>({
+    fuel: 0,
+    toll: 0,
+    rental: 0,
+    other: 0,
+  });
+  const [trendData, setTrendData] = useState<TrendItem[]>([]);
 
-                  <View className="flex gap-3">
-                    <View className="flex-1 bg-green-50 rounded-xl p-3">
-                      <View className="flex items-center gap-1 mb-1">
-                        <TrendingUp size={14} color="#16a34a" />
-                        <Text className="block text-xs text-muted-foreground">收入</Text>
-                      </View>
-                      <Text className="block text-lg font-bold text-primary">
-                        ¥{formatMoney(monthStats.income)}
-                      </Text>
-                    </View>
+  useEffect(() => {
+    fetchStats();
+  }, [timeRange]);
 
-                    <View className="flex-1 bg-red-50 rounded-xl p-3">
-                      <View className="flex items-center gap-1 mb-1">
-                        <TrendingDown size={14} color="#dc2626" />
-                        <Text className="block text-xs text-muted-foreground">支出</Text>
-                      </View>
-                      <Text className="block text-lg font-bold text-destructive">
-                        ¥{formatMoney(monthStats.expense)}
-                      </Text>
-                    </View>
-                  </View>
+  const fetchStats = async () => {
+    // 模拟数据
+    const mockData: Record<TimeRange, PeriodData> = {
+      today: { income: 2800, expense: 1200, profit: 1600, recordCount: 3, totalMileage: 450, avgProfitPerKm: 3.56, avgProfitPerOrder: 533.33 },
+      yesterday: { income: 3500, expense: 1500, profit: 2000, recordCount: 4, totalMileage: 520, avgProfitPerKm: 3.85, avgProfitPerOrder: 500.00 },
+      thisMonth: { income: 45800, expense: 18200, profit: 27600, recordCount: 45, totalMileage: 6800, avgProfitPerKm: 4.06, avgProfitPerOrder: 613.33 },
+      lastMonth: { income: 42000, expense: 16800, profit: 25200, recordCount: 42, totalMileage: 6500, avgProfitPerKm: 3.88, avgProfitPerOrder: 600.00 },
+      thisYear: { income: 285000, expense: 112000, profit: 173000, recordCount: 285, totalMileage: 42000, avgProfitPerKm: 4.12, avgProfitPerOrder: 607.02 },
+    };
 
-                  <View className="h-px bg-border" />
+    const mockCost: Record<TimeRange, CostBreakdown> = {
+      today: { fuel: 600, toll: 400, rental: 0, other: 200 },
+      yesterday: { fuel: 750, toll: 500, rental: 0, other: 250 },
+      thisMonth: { fuel: 8500, toll: 5200, rental: 2800, other: 1700 },
+      lastMonth: { fuel: 7800, toll: 4800, rental: 2600, other: 1600 },
+      thisYear: { fuel: 52000, toll: 32000, rental: 16800, other: 11200 },
+    };
 
-                  <View className="flex items-center justify-between">
-                    <View className="flex items-center gap-1">
-                      <PiggyBank size={16} color="#2563eb" />
-                      <Text className="block text-sm text-muted-foreground">本月净赚</Text>
-                    </View>
-                    <Text className="block text-xl font-bold text-blue-600">
-                      ¥{formatMoney(monthStats.balance)}
-                    </Text>
-                  </View>
+    const mockTrend: Record<TimeRange, TrendItem[]> = {
+      today: [{ date: '8:00', income: 1000, expense: 400, profit: 600 }, { date: '12:00', income: 1800, expense: 800, profit: 1000 }, { date: '18:00', income: 2800, expense: 1200, profit: 1600 }],
+      yesterday: [{ date: '8:00', income: 1200, expense: 500, profit: 700 }, { date: '12:00', income: 2200, expense: 900, profit: 1300 }, { date: '18:00', income: 3500, expense: 1500, profit: 2000 }],
+      thisMonth: [{ date: '1月', income: 8500, expense: 3400, profit: 5100 }, { date: '2月', income: 9200, expense: 3600, profit: 5600 }, { date: '3月', income: 9800, expense: 3800, profit: 6000 }, { date: '4月', income: 9100, expense: 3700, profit: 5400 }, { date: '5月', income: 9200, expense: 3700, profit: 5500 }],
+      lastMonth: [{ date: '1周', income: 10000, expense: 4000, profit: 6000 }, { date: '2周', income: 10500, expense: 4200, profit: 6300 }, { date: '3周', income: 10800, expense: 4300, profit: 6500 }, { date: '4周', income: 10700, expense: 4300, profit: 6400 }],
+      thisYear: [{ date: '1月', income: 42000, expense: 16800, profit: 25200 }, { date: '2月', income: 45000, expense: 18000, profit: 27000 }, { date: '3月', income: 48000, expense: 19200, profit: 28800 }, { date: '4月', income: 46000, expense: 18400, profit: 27600 }, { date: '5月', income: 45800, expense: 18200, profit: 27600 }, { date: '6月', income: 48200, expense: 19200, profit: 29000 }],
+    };
+
+    setPeriodData(mockData[timeRange]);
+    setCostBreakdown(mockCost[timeRange]);
+    setTrendData(mockTrend[timeRange]);
+  };
+
+  const pieData = [
+    { name: '油费', value: costBreakdown.fuel, color: '#f97316' },
+    { name: '过路费', value: costBreakdown.toll, color: '#3b82f6' },
+    { name: '租车', value: costBreakdown.rental, color: '#ec4899' },
+    { name: '其他', value: costBreakdown.other, color: '#64748b' },
+  ];
+
+  return (
+    <View className="min-h-screen bg-gray-50 pb-6">
+      {/* 顶部 */}
+      <View className="px-4 py-4" style={{ backgroundColor: '#16a34a' }}>
+        <Text className="block text-white text-lg">统计</Text>
+      </View>
+
+      {/* 时间筛选 */}
+      <View className="px-4 py-3 bg-white border-b border-gray-100">
+        <View className="flex gap-2 overflow-x-auto">
+          {timeRanges.map((range) => (
+            <View
+              key={range.key}
+              className={`px-4 py-2 rounded-full text-sm whitespace-nowrap ${
+                timeRange === range.key
+                  ? 'bg-green-600 text-white'
+                  : 'bg-gray-100 text-gray-600'
+              }`}
+              onClick={() => setTimeRange(range.key as TimeRange)}
+            >
+              <Text className="block">{range.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* 主要指标 */}
+      <View className="px-4 mt-4">
+        <View className="grid grid-cols-2 gap-3">
+          <Card className="rounded-xl">
+            <CardContent className="p-3">
+              <Text className="block text-xs text-gray-500 mb-1">总收入</Text>
+              <Text className="block text-xl text-green-600">¥{periodData.income.toLocaleString()}</Text>
+            </CardContent>
+          </Card>
+          <Card className="rounded-xl">
+            <CardContent className="p-3">
+              <Text className="block text-xs text-gray-500 mb-1">总支出</Text>
+              <Text className="block text-xl text-red-500">¥{periodData.expense.toLocaleString()}</Text>
+            </CardContent>
+          </Card>
+          <Card className="rounded-xl">
+            <CardContent className="p-3">
+              <Text className="block text-xs text-gray-500 mb-1">总利润</Text>
+              <Text className={`block text-xl ${periodData.profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                ¥{periodData.profit.toLocaleString()}
+              </Text>
+            </CardContent>
+          </Card>
+          <Card className="rounded-xl">
+            <CardContent className="p-3">
+              <Text className="block text-xs text-gray-500 mb-1">运单次数</Text>
+              <Text className="block text-xl text-gray-800">{periodData.recordCount}</Text>
+            </CardContent>
+          </Card>
+        </View>
+      </View>
+
+      {/* 平均指标 */}
+      <View className="px-4 mt-3">
+        <Card className="rounded-xl">
+          <CardContent className="p-4">
+            <View className="flex justify-between">
+              <View className="flex-1 text-center border-r border-gray-100">
+                <Text className="block text-xs text-gray-500 mb-1">每公里利润</Text>
+                <Text className={`block text-lg ${periodData.avgProfitPerKm >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                  ¥{periodData.avgProfitPerKm.toFixed(2)}
+                </Text>
+              </View>
+              <View className="flex-1 text-center">
+                <Text className="block text-xs text-gray-500 mb-1">平均每单利润</Text>
+                <Text className={`block text-lg ${periodData.avgProfitPerOrder >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                  ¥{periodData.avgProfitPerOrder.toFixed(2)}
+                </Text>
+              </View>
+            </View>
+          </CardContent>
+        </Card>
+      </View>
+
+      {/* 成本结构饼图 */}
+      <View className="px-4 mt-4">
+        <Card className="rounded-xl">
+          <CardContent className="p-4">
+            <Text className="block text-base text-gray-800 mb-4">成本结构</Text>
+            <PieChart data={pieData} />
+          </CardContent>
+        </Card>
+      </View>
+
+      {/* 利润趋势 */}
+      <View className="px-4 mt-4">
+        <Card className="rounded-xl">
+          <CardContent className="p-4">
+            <View className="flex items-center justify-between mb-4">
+              <Text className="block text-base text-gray-800">利润趋势</Text>
+              <View className="flex gap-2">
+                <View 
+                  className={`px-3 py-1 rounded-full text-xs ${
+                    trendType === 'day' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                  onClick={() => setTrendType('day')}
+                >
+                  <Text className="block">按天</Text>
                 </View>
-              </CardContent>
-            </Card>
-
-            {/* 日均数据 */}
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-3">
-                  <Text className="block text-base font-semibold text-foreground">日均数据</Text>
-                  
-                  <View className="flex justify-between">
-                    <Text className="block text-sm text-muted-foreground">日均收入</Text>
-                    <Text className="block text-sm font-medium text-primary">
-                      ¥{formatMoney(monthStats.income / 30)}
-                    </Text>
-                  </View>
-                  
-                  <View className="flex justify-between">
-                    <Text className="block text-sm text-muted-foreground">日均支出</Text>
-                    <Text className="block text-sm font-medium text-destructive">
-                      ¥{formatMoney(monthStats.expense / 30)}
-                    </Text>
-                  </View>
-
-                  <View className="flex justify-between">
-                    <Text className="block text-sm text-muted-foreground">日均结余</Text>
-                    <Text className="block text-sm font-medium text-blue-600">
-                      ¥{formatMoney(monthStats.balance / 30)}
-                    </Text>
-                  </View>
+                <View 
+                  className={`px-3 py-1 rounded-full text-xs ${
+                    trendType === 'month' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                  onClick={() => setTrendType('month')}
+                >
+                  <Text className="block">按月</Text>
                 </View>
-              </CardContent>
-            </Card>
-          </View>
-        </TabsContent>
-
-        {/* 分类统计 */}
-        <TabsContent value="category" className="p-4">
-          <View className="flex flex-col gap-4">
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-3">
-                  <Text className="block text-base font-semibold text-foreground">支出分类占比</Text>
-                  
-                  {loading ? (
-                    <View className="flex flex-col gap-3">
-                      {[1, 2, 3, 4].map((i) => (
-                        <Skeleton key={i} className="h-12 w-full" />
-                      ))}
-                    </View>
-                  ) : (
-                    <View className="flex flex-col gap-3">
-                      {categoryStats.map((stat) => (
-                        <View key={stat.category} className="flex items-center gap-3">
-                          <View 
-                            className="w-8 h-8 rounded-lg flex items-center justify-center"
-                            style={{ backgroundColor: `${stat.color}33` }}
-                          >
-                            <View style={{ color: stat.color }}>{stat.icon}</View>
-                          </View>
-                          
-                          <View className="flex-1">
-                            <View className="flex justify-between items-center mb-1">
-                              <Text className="block text-sm font-medium text-foreground">
-                                {stat.categoryName}
-                              </Text>
-                              <Text className="block text-sm font-semibold text-foreground">
-                                ¥{formatMoney(stat.amount)}
-                              </Text>
-                            </View>
-                            <View className="h-2 bg-muted rounded-full overflow-hidden">
-                              <View 
-                                className="h-full rounded-full transition-all"
-                                style={{ 
-                                  width: `${stat.percentage}%`,
-                                  backgroundColor: stat.color,
-                                  opacity: 1,
-                                }}
-                              />
-                            </View>
-                          </View>
-                          
-                          <Text className="block text-xs text-muted-foreground w-12 text-right">
-                            {stat.percentage.toFixed(1)}%
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </View>
-              </CardContent>
-            </Card>
-
-            {/* 图例 */}
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-3">
-                  <Text className="block text-base font-semibold text-foreground">图例说明</Text>
-                  <View className="flex flex-wrap gap-3">
-                    {categoryStats.map((stat) => (
-                      <View key={stat.category} className="flex items-center gap-2">
-                        <View 
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: stat.color }}
-                        />
-                        <Text className="block text-xs text-muted-foreground">
-                          {stat.categoryName}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              </CardContent>
-            </Card>
-          </View>
-        </TabsContent>
-
-        {/* 趋势 */}
-        <TabsContent value="trend" className="p-4">
-          <View className="flex flex-col gap-4">
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-4">
-                  <View className="flex items-center justify-between">
-                    <Text className="block text-base font-semibold text-foreground">月度趋势</Text>
-                    <View className="flex gap-3">
-                      <View className="flex items-center gap-1">
-                        <View className="w-2 h-2 rounded-full bg-primary" />
-                        <Text className="block text-xs text-muted-foreground">收入</Text>
-                      </View>
-                      <View className="flex items-center gap-1">
-                        <View className="w-2 h-2 rounded-full bg-destructive" />
-                        <Text className="block text-xs text-muted-foreground">支出</Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {loading ? (
-                    <Skeleton className="h-40 w-full" />
-                  ) : (
-                    <SimpleBarChart data={monthlyTrend} />
-                  )}
-                </View>
-              </CardContent>
-            </Card>
-
-            {/* 趋势分析 */}
-            <Card className="shadow-sm">
-              <CardContent className="p-5">
-                <View className="flex flex-col gap-3">
-                  <Text className="block text-base font-semibold text-foreground">趋势分析</Text>
-                  
-                  <View className="flex items-center gap-2 p-3 bg-green-50 rounded-xl">
-                    <TrendingUp size={18} color="#16a34a" />
-                    <View>
-                      <Text className="block text-sm font-medium text-primary">收入趋势</Text>
-                      <Text className="block text-xs text-muted-foreground">
-                        近5月收入稳定增长，平均月增8.2%
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View className="flex items-center gap-2 p-3 bg-blue-50 rounded-xl">
-                    <ArrowDownRight size={18} color="#2563eb" />
-                    <View>
-                      <Text className="block text-sm font-medium text-blue-600">支出控制</Text>
-                      <Text className="block text-xs text-muted-foreground">
-                        支出增长低于收入增长，财务状况良好
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              </CardContent>
-            </Card>
-          </View>
-        </TabsContent>
-      </Tabs>
+              </View>
+            </View>
+            <BarChart data={trendData} />
+            <View className="flex justify-center gap-6 mt-3">
+              <View className="flex items-center gap-2">
+                <View className="w-3 h-3 rounded-sm bg-green-500" />
+                <Text className="block text-xs text-gray-500">收入</Text>
+              </View>
+              <View className="flex items-center gap-2">
+                <View className="w-3 h-3 rounded-sm bg-red-400" />
+                <Text className="block text-xs text-gray-500">利润</Text>
+              </View>
+            </View>
+          </CardContent>
+        </Card>
+      </View>
     </View>
   );
 };
