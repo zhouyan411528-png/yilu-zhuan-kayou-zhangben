@@ -170,7 +170,7 @@ const AddRecordPage = () => {
     <View className="min-h-screen bg-gray-50 pb-28">
       {/* 顶部标题 */}
       <View className="px-4 py-4 flex items-center justify-between" style={{ backgroundColor: '#16a34a' }}>
-        <Text className="block text-white text-lg font-medium">记账</Text>
+        <Text className="block text-white text-lg">记账</Text>
         <View 
           className="px-3 py-1 bg-white bg-opacity-20 rounded-full flex items-center"
           onClick={() => Taro.switchTab({ url: '/pages/profile/index' })}
@@ -187,7 +187,7 @@ const AddRecordPage = () => {
             className="px-4 py-4 bg-white rounded-2xl flex items-center justify-between"
             onClick={handleShowTruckPicker}
           >
-            <Text className="block text-base text-gray-800 font-medium">车号</Text>
+            <Text className="block text-base text-gray-800">车号</Text>
             <View className="flex items-center">
               <Text className="block text-base text-gray-600 mr-2">{getCurrentTruckName()}</Text>
               <Text className="block text-gray-400">›</Text>
@@ -210,20 +210,20 @@ const AddRecordPage = () => {
         {/* 收入项 - 绿色加粗 */}
         <View className="bg-white rounded-2xl overflow-hidden mb-3">
           <View className="px-4 py-2 bg-green-50">
-            <Text className="block text-sm text-green-700 font-medium">收入</Text>
+            <Text className="block text-sm text-green-700">收入</Text>
           </View>
           {incomeRecords.map((record, index) => (
             <View 
               key={record.category}
               className={`flex items-center justify-between px-4 py-3 ${index < incomeRecords.length - 1 ? 'border-b border-gray-100' : ''}`}
             >
-              <Text className="block text-base text-green-600 font-bold">
+              <Text className="block text-base text-green-600">
                 {record.category}
               </Text>
               <View className="flex items-center">
                 <Text className="block text-base text-gray-400 mr-1">¥</Text>
                 <Input
-                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
+                  className="text-base bg-transparent border-none p-0 h-auto w-24 text-right"
                   type="digit"
                   placeholder="0"
                   placeholderClass="text-gray-300"
@@ -238,20 +238,20 @@ const AddRecordPage = () => {
         {/* 支出项 - 红色 */}
         <View className="bg-white rounded-2xl overflow-hidden mb-4">
           <View className="px-4 py-2 bg-red-50">
-            <Text className="block text-sm text-red-600 font-medium">支出</Text>
+            <Text className="block text-sm text-red-600">支出</Text>
           </View>
           {expenseRecords.map((record, index) => (
             <View 
               key={record.category}
               className={`flex items-center justify-between px-4 py-3 ${index < expenseRecords.length - 1 ? 'border-b border-gray-100' : ''}`}
             >
-              <Text className="block text-base text-red-500 font-bold">
+              <Text className="block text-base text-red-500">
                 {record.category}
               </Text>
               <View className="flex items-center">
                 <Text className="block text-base text-gray-400 mr-1">¥</Text>
                 <Input
-                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
+                  className="text-base bg-transparent border-none p-0 h-auto w-24 text-right"
                   type="digit"
                   placeholder="0"
                   placeholderClass="text-gray-300"
@@ -268,16 +268,16 @@ const AddRecordPage = () => {
           <View className="flex flex-col gap-1">
             <View className="flex items-center gap-2">
               <Text className="block text-sm text-green-600">收入</Text>
-              <Text className="block text-sm font-medium text-green-600">+{getTotalIncome()}</Text>
+              <Text className="block text-sm text-green-600">+{getTotalIncome()}</Text>
             </View>
             <View className="flex items-center gap-2">
               <Text className="block text-sm text-red-500">支出</Text>
-              <Text className="block text-sm font-medium text-red-500">-{getTotalExpense()}</Text>
+              <Text className="block text-sm text-red-500">-{getTotalExpense()}</Text>
             </View>
           </View>
           <View className="flex flex-col items-end gap-1">
             <Text className="block text-sm text-gray-500">结余</Text>
-            <Text className={`block text-lg font-bold ${getTotalIncome() - getTotalExpense() >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+            <Text className={`block text-lg ${getTotalIncome() - getTotalExpense() >= 0 ? 'text-green-600' : 'text-red-500'}`}>
               {getTotalIncome() - getTotalExpense() >= 0 ? '+' : ''}{(getTotalIncome() - getTotalExpense()).toFixed(2)}
             </Text>
           </View>
@@ -287,7 +287,7 @@ const AddRecordPage = () => {
       {/* 提交按钮 */}
       <View className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4 bg-gray-50">
         <Button
-          className="w-full h-14 text-base font-medium rounded-2xl"
+          className="w-full h-14 text-base rounded-2xl"
           style={{ backgroundColor: '#16a34a' }}
           onClick={handleSubmit}
           disabled={loading}
