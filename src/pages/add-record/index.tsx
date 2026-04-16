@@ -18,17 +18,17 @@ interface RecordItem {
 }
 
 const recordItems: RecordItem[] = [
-  { type: 'income', category: '运费', color: '#16a34a' },
-  { type: 'income', category: '其他收入', color: '#16a34a' },
-  { type: 'expense', category: '油费/电费', color: '#f97316' },
-  { type: 'expense', category: '过路费', color: '#3b82f6' },
+  { type: 'income', category: '运费', color: '#22c55e' },
+  { type: 'income', category: '其他收入', color: '#22c55e' },
+  { type: 'expense', category: '油费/电费', color: '#ef4444' },
+  { type: 'expense', category: '过路费', color: '#ef4444' },
   { type: 'expense', category: '罚款', color: '#ef4444' },
-  { type: 'expense', category: '维修', color: '#8b5cf6' },
-  { type: 'expense', category: '保险', color: '#06b6d4' },
-  { type: 'expense', category: '贷款/租金', color: '#ec4899' },
-  { type: 'expense', category: '吃饭住宿', color: '#f59e0b' },
-  { type: 'expense', category: '平台技术费', color: '#64748b' },
-  { type: 'expense', category: '其它支出', color: '#9ca3af' },
+  { type: 'expense', category: '维修', color: '#ef4444' },
+  { type: 'expense', category: '保险', color: '#ef4444' },
+  { type: 'expense', category: '贷款/租金', color: '#ef4444' },
+  { type: 'expense', category: '吃饭住宿', color: '#ef4444' },
+  { type: 'expense', category: '平台技术费', color: '#ef4444' },
+  { type: 'expense', category: '其它支出', color: '#ef4444' },
 ];
 
 const AddRecordPage = () => {
@@ -176,32 +176,33 @@ const AddRecordPage = () => {
 
       {/* 表单区域 */}
       <View className="px-4 mt-4">
-        <View className="bg-white rounded-2xl overflow-hidden">
-          {records.map((record, index) => (
-            <View 
-              key={record.category}
-              className={`flex items-center justify-between px-4 py-3 ${index > 0 ? 'border-t border-gray-100' : ''}`}
+        <View className="px-4 mt-4 space-y-3">
+        {records.map((record, index) => (
+          <View 
+            key={record.category}
+            className="bg-white rounded-2xl px-4 py-4 flex items-center justify-between"
+            style={{ borderLeftWidth: 4, borderLeftColor: record.color }}
+          >
+            <Text 
+              className="block text-lg font-bold"
+              style={{ color: record.color }}
             >
-              <Text 
-                className="block text-base"
-                style={{ color: record.color }}
-              >
-                {record.category}
-              </Text>
-              <View className="flex items-center">
-                <Text className="block text-base text-gray-400 mr-1">¥</Text>
-                <Input
-                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
-                  type="digit"
-                  placeholder="0"
-                  placeholderClass="text-gray-300"
-                  value={record.amount && record.amount > 0 ? String(record.amount) : ''}
-                  onInput={(e) => handleAmountChange(index, (e as any).detail.value)}
-                />
-              </View>
+              {record.category}
+            </Text>
+            <View className="flex items-center">
+              <Text className="block text-lg text-gray-400 mr-1">¥</Text>
+              <Input
+                className="text-lg font-bold bg-transparent border-none p-0 h-auto w-28 text-right"
+                type="digit"
+                placeholder="0"
+                placeholderClass="text-gray-300"
+                value={record.amount && record.amount > 0 ? String(record.amount) : ''}
+                onInput={(e) => handleAmountChange(index, (e as any).detail.value)}
+              />
             </View>
-          ))}
-        </View>
+          </View>
+        ))}
+      </View>
 
         {/* 合计 */}
         <View className="flex items-center justify-between px-4 py-4 mt-4 bg-white rounded-2xl">
