@@ -13,27 +13,18 @@ interface TruckItem {
 interface RecordItem {
   type: 'income' | 'expense';
   category: string;
-  color: string;
   amount?: number;
 }
 
-const recordItems: RecordItem[] = [
-  { type: 'income', category: '运费', color: '#16a34a' },
-  { type: 'income', category: '其他收入', color: '#16a34a' },
-  { type: 'expense', category: '油费/电费', color: '#f97316' },
-  { type: 'expense', category: '过路费', color: '#3b82f6' },
-  { type: 'expense', category: '罚款', color: '#ef4444' },
-  { type: 'expense', category: '维修', color: '#8b5cf6' },
-  { type: 'expense', category: '保险', color: '#06b6d4' },
-  { type: 'expense', category: '贷款/租金', color: '#ec4899' },
-  { type: 'expense', category: '吃饭住宿', color: '#f59e0b' },
-  { type: 'expense', category: '平台技术费', color: '#64748b' },
-  { type: 'expense', category: '其它支出', color: '#9ca3af' },
-];
+const incomeItems = ['运费', '其他收入'];
+const expenseItems = ['油费/电费', '过路费', '罚款', '维修', '保险', '贷款/租金', '吃饭住宿', '平台技术费', '其它支出'];
 
 const AddRecordPage = () => {
-  const [records, setRecords] = useState<RecordItem[]>(
-    recordItems.map(item => ({ ...item, amount: 0 }))
+  const [incomeRecords, setIncomeRecords] = useState<RecordItem[]>(
+    incomeItems.map(category => ({ type: 'income', category, amount: 0 }))
+  );
+  const [expenseRecords, setExpenseRecords] = useState<RecordItem[]>(
+    expenseItems.map(category => ({ type: 'expense', category, amount: 0 }))
   );
   const [loading, setLoading] = useState(false);
   const [trucks, setTrucks] = useState<TruckItem[]>([]);
@@ -61,19 +52,31 @@ const AddRecordPage = () => {
     }
   };
 
-  const handleAmountChange = (index: number, value: string) => {
+  const handleIncomeChange = (index: number, value: string) => {
     const amount = parseFloat(value) || 0;
-    setRecords(prev => {
+    setIncomeRecords(prev => {
       const newRecords = [...prev];
       newRecords[index] = { ...newRecords[index], amount };
       return newRecords;
     });
   };
 
+  const handleExpenseChange = (index: number, value: string) => {
+    const amount = parseFloat(value) || 0;
+    setExpenseRecords(prev => {
+      const newRecords = [...prev];
+      newRecords[index] = { ...newRecords[index], amount };
+      return newRecords;
+    });
+  };
+
+  const getTotalIncome = () => incomeRecords.reduce((sum, r) => sum + (r.amount || 0), 0);
+  const getTotalExpense = () => expenseRecords.reduce((sum, r) => sum + (r.amount || 0), 0);
+
   const handleSubmit = async () => {
-    const validRecords = records.filter(r => r.amount && r.amount > 0);
+    const allRecords = [...incomeRecords, ...expenseRecords].filter(r => r.amount && r.amount > 0);
     
-    if (validRecords.length === 0) {
+    if (allRecords.length === 0) {
       Taro.showToast({ title: '请至少填写一项金额', icon: 'none' });
       return;
     }
@@ -84,25 +87,24 @@ const AddRecordPage = () => {
       return;
     }
 
+    const categoryMap: { [key: string]: string } = {
+      '运费': 'freight',
+      '其他收入': 'other_income',
+      '油费/电费': 'fuel',
+      '过路费': 'toll',
+      '罚款': 'fine',
+      '维修': 'repair',
+      '保险': 'insurance',
+      '贷款/租金': 'loan',
+      '吃饭住宿': 'meal',
+      '平台技术费': 'platform_fee',
+      '其它支出': 'other',
+    };
+
     try {
       setLoading(true);
       
-      // 批量创建记录
-      for (const record of validRecords) {
-        const categoryMap: { [key: string]: string } = {
-          '运费': 'freight',
-          '其他收入': 'other_income',
-          '油费/电费': 'fuel',
-          '过路费': 'toll',
-          '罚款': 'fine',
-          '维修': 'repair',
-          '保险': 'insurance',
-          '贷款/租金': 'loan',
-          '吃饭住宿': 'meal',
-          '平台技术费': 'platform_fee',
-          '其它支出': 'other',
-        };
-        
+      for (const record of allRecords) {
         await Network.request({
           url: '/api/records',
           method: 'POST',
@@ -164,9 +166,6 @@ const AddRecordPage = () => {
     return trucks.find(t => t.id === selectedTruck)?.plateNumber || '选择车号';
   };
 
-  const getTotalIncome = () => records.filter(r => r.type === 'income').reduce((sum, r) => sum + (r.amount || 0), 0);
-  const getTotalExpense = () => records.filter(r => r.type === 'expense').reduce((sum, r) => sum + (r.amount || 0), 0);
-
   return (
     <View className="min-h-screen bg-gray-50 pb-28">
       {/* 顶部标题 */}
@@ -176,53 +175,17 @@ const AddRecordPage = () => {
 
       {/* 表单区域 */}
       <View className="px-4 mt-4">
-        <View className="bg-white rounded-2xl overflow-hidden">
-          {records.map((record, index) => (
-            <View 
-              key={record.category}
-              className={`flex items-center justify-between px-4 py-3 ${index > 0 ? 'border-t border-gray-100' : ''}`}
-            >
-              <Text 
-                className="block text-base"
-                style={{ color: record.color }}
-              >
-                {record.category}
-              </Text>
-              <View className="flex items-center">
-                <Text className="block text-base text-gray-400 mr-1">¥</Text>
-                <Input
-                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
-                  type="digit"
-                  placeholder="0"
-                  placeholderClass="text-gray-300"
-                  value={record.amount && record.amount > 0 ? String(record.amount) : ''}
-                  onInput={(e) => handleAmountChange(index, (e as any).detail.value)}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-
-        {/* 合计 */}
-        <View className="flex items-center justify-between px-4 py-4 mt-4 bg-white rounded-2xl">
-          <Text className="block text-base font-medium text-gray-800">合计</Text>
-          <View className="flex items-center gap-3">
-            <Text className="block text-sm text-green-600">收 {getTotalIncome()}</Text>
-            <Text className="block text-sm text-red-500">支 {getTotalExpense()}</Text>
-            <Text className="block text-base font-bold text-gray-800">
-              ¥{(getTotalIncome() - getTotalExpense()).toFixed(2)}
-            </Text>
-          </View>
-        </View>
-
-        {/* 车号 */}
-        <View className="mt-4">
+        {/* 车号 - 放在最上面 */}
+        <View className="mb-4">
           <View 
             className="px-4 py-4 bg-white rounded-2xl flex items-center justify-between"
             onClick={handleShowTruckPicker}
           >
-            <Text className="block text-base text-gray-800">{getCurrentTruckName()}</Text>
-            <Text className="block text-gray-400">›</Text>
+            <Text className="block text-base text-gray-800 font-medium">车号</Text>
+            <View className="flex items-center">
+              <Text className="block text-base text-gray-600 mr-2">{getCurrentTruckName()}</Text>
+              <Text className="block text-gray-400">›</Text>
+            </View>
           </View>
           
           {showTruckInput && (
@@ -236,6 +199,74 @@ const AddRecordPage = () => {
               />
             </View>
           )}
+        </View>
+
+        {/* 收入项 - 绿色加粗 */}
+        <View className="bg-white rounded-2xl overflow-hidden mb-3">
+          <View className="px-4 py-2 bg-green-50">
+            <Text className="block text-sm text-green-700 font-medium">收入</Text>
+          </View>
+          {incomeRecords.map((record, index) => (
+            <View 
+              key={record.category}
+              className={`flex items-center justify-between px-4 py-3 ${index < incomeRecords.length - 1 ? 'border-b border-gray-100' : ''}`}
+            >
+              <Text className="block text-base text-green-600 font-bold">
+                {record.category}
+              </Text>
+              <View className="flex items-center">
+                <Text className="block text-base text-gray-400 mr-1">¥</Text>
+                <Input
+                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
+                  type="digit"
+                  placeholder="0"
+                  placeholderClass="text-gray-300"
+                  value={record.amount && record.amount > 0 ? String(record.amount) : ''}
+                  onInput={(e) => handleIncomeChange(index, (e as any).detail.value)}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* 支出项 - 红色 */}
+        <View className="bg-white rounded-2xl overflow-hidden mb-4">
+          <View className="px-4 py-2 bg-red-50">
+            <Text className="block text-sm text-red-600 font-medium">支出</Text>
+          </View>
+          {expenseRecords.map((record, index) => (
+            <View 
+              key={record.category}
+              className={`flex items-center justify-between px-4 py-3 ${index < expenseRecords.length - 1 ? 'border-b border-gray-100' : ''}`}
+            >
+              <Text className="block text-base text-red-500 font-bold">
+                {record.category}
+              </Text>
+              <View className="flex items-center">
+                <Text className="block text-base text-gray-400 mr-1">¥</Text>
+                <Input
+                  className="text-base font-medium bg-transparent border-none p-0 h-auto w-24 text-right"
+                  type="digit"
+                  placeholder="0"
+                  placeholderClass="text-gray-300"
+                  value={record.amount && record.amount > 0 ? String(record.amount) : ''}
+                  onInput={(e) => handleExpenseChange(index, (e as any).detail.value)}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* 合计 */}
+        <View className="flex items-center justify-between px-4 py-4 bg-white rounded-2xl">
+          <Text className="block text-base font-medium text-gray-800">合计</Text>
+          <View className="flex items-center gap-3">
+            <Text className="block text-sm text-green-600">收 {getTotalIncome()}</Text>
+            <Text className="block text-sm text-red-500">支 {getTotalExpense()}</Text>
+            <Text className="block text-base font-bold text-gray-800">
+              ¥{(getTotalIncome() - getTotalExpense()).toFixed(2)}
+            </Text>
+          </View>
         </View>
       </View>
 
