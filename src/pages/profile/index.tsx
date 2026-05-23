@@ -1,155 +1,84 @@
 import { View, Text } from '@tarojs/components';
+import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import Taro from '@tarojs/taro';
-
-const menuItems = [
-  { id: 'profile', title: '个人资料', icon: '👤' },
-  { id: 'vip', title: '开通VIP', icon: '👑' },
-  { id: 'code', title: '输入授权码', icon: '🔑' },
-  { id: 'share', title: '分享给好友', icon: '📤' },
-  { id: 'points', title: '积分兑换', icon: '🎁' },
-  { id: 'service', title: '在线客服', icon: '💬' },
-];
-
-const menuIcons = ['👤', '👑', '🔑', '📤', '🎁', '💬'];
+import { getStoredUser, getVehicle, hasVehicleInfo, requireLogin, roleLabels, TOKEN_KEY, USER_KEY } from '@/lib/yiluzhuan';
 
 const ProfilePage = () => {
-  const handleMenuClick = (id: string) => {
-    switch (id) {
-      case 'profile':
-        Taro.showToast({ title: '功能开发中', icon: 'none' });
-        break;
-      case 'vip':
-        Taro.showModal({
-          title: '开通VIP',
-          content: 'VIP功能正在开发中，敬请期待！',
-          showCancel: false
-        });
-        break;
-      case 'code':
-        Taro.showModal({
-          title: '输入授权码',
-          content: '请联系客服获取授权码',
-          showCancel: true,
-          confirmText: '联系客服'
-        });
-        break;
-      case 'share':
-        Taro.showShareMenu({
-          withShareTicket: true
-        });
-        Taro.showToast({ title: '点击右上角分享', icon: 'none' });
-        break;
-      case 'points':
-        Taro.showModal({
-          title: '积分兑换',
-          content: '积分商城正在开发中，敬请期待！',
-          showCancel: false
-        });
-        break;
-      case 'service':
-        Taro.showModal({
-          title: '在线客服',
-          content: '客服电话：400-888-8888\n工作时间：9:00-18:00',
-          showCancel: false
-        });
-        break;
-    }
+  const [vehicleReady, setVehicleReady] = useState(false);
+  const user = getStoredUser();
+
+  useEffect(() => {
+    requireLogin();
+    setVehicleReady(hasVehicleInfo(getVehicle()));
+  }, []);
+
+  const completed = (user?.role ? 40 : 0) + (vehicleReady ? 40 : 0) + (user?.nickName ? 20 : 0);
+  const items = [
+    { title: '我的身份', value: user?.role ? roleLabels[user.role] : '未选择', action: () => Taro.navigateTo({ url: '/pages/role-select/index' }) },
+    { title: '我的爱车', value: vehicleReady ? '已完善' : '去完善', action: () => Taro.navigateTo({ url: '/pages/vehicle/index' }) },
+    { title: '资料完善度', value: `${completed}%`, action: () => Taro.navigateTo({ url: '/pages/vehicle/index' }) },
+    { title: '导出账单', value: '按月导出', action: () => Taro.showToast({ title: '导出功能开发中', icon: 'none' }) },
+    { title: '意见反馈', value: '说说哪里不好用', action: () => Taro.showModal({ title: '意见反馈', content: '感谢反馈，第一版会优先打磨记一单和算利润。', showCancel: false }) },
+    { title: '关于一路赚', value: '一路跑，一路赚', action: () => Taro.showModal({ title: '关于一路赚', content: '一路赚｜卡友账本，帮卡友算清每一趟，赚明白每一天。', showCancel: false }) },
+  ];
+
+  const logout = () => {
+    Taro.removeStorageSync(TOKEN_KEY);
+    Taro.removeStorageSync(USER_KEY);
+    Taro.redirectTo({ url: '/pages/login/index' });
   };
 
   return (
-    <View className="min-h-screen bg-gray-50 pb-6">
-      {/* 顶部 */}
-      <View className="px-4 py-6" style={{ backgroundColor: '#16a34a' }}>
-        <Text className="block text-white text-xl font-medium">我的</Text>
+    <View className="min-h-screen bg-gray-50 pb-8">
+      <View className="px-4 py-6 bg-green-600">
+        <Text className="block text-white text-xl font-semibold">我的</Text>
+        <Text className="block text-green-50 text-sm mt-1">卡友账本，专注每趟值不值。</Text>
       </View>
 
-      {/* 用户信息卡片 */}
       <View className="px-4 -mt-4">
-        <Card className="rounded-2xl">
+        <Card className="rounded-xl">
           <CardContent className="p-4">
             <View className="flex items-center gap-4">
-              <Avatar className="w-16 h-16 bg-green-100 text-green-600">
-                <Text className="block text-2xl font-bold">司</Text>
+              <Avatar className="w-16 h-16 bg-green-100 text-green-700">
+                <Text className="block text-2xl font-bold">赚</Text>
               </Avatar>
               <View className="flex-1">
-                <Text className="block text-lg font-medium text-gray-800">货车司机</Text>
-                <Text className="block text-sm text-gray-500 mt-1">普通用户</Text>
+                <Text className="block text-lg font-semibold text-gray-900">{user?.nickName || '未完善昵称'}</Text>
+                <Text className="block text-sm text-gray-500 mt-1">{user?.role ? roleLabels[user.role] : '身份稍后完善'}</Text>
               </View>
             </View>
           </CardContent>
         </Card>
       </View>
 
-      {/* 功能菜单 */}
-      <View className="px-4 mt-6">
-        <View className="grid grid-cols-3 gap-3">
-          {menuItems.map((item, index) => (
-            <View 
-              key={item.id}
-              className="bg-white rounded-xl p-4 flex flex-col items-center"
-              onClick={() => handleMenuClick(item.id)}
-            >
-              <Text className="block text-2xl mb-2">{menuIcons[index]}</Text>
-              <Text className="block text-sm text-gray-700">{item.title}</Text>
-            </View>
-          ))}
+      <View className="px-4 mt-5">
+        <Card className="rounded-xl">
+          <CardContent className="p-0">
+            {items.map((item, index) => (
+              <View
+                key={item.title}
+                className={`px-4 py-4 flex items-center justify-between ${index < items.length - 1 ? 'border-b border-gray-100' : ''}`}
+                onClick={item.action}
+              >
+                <Text className="block text-base text-gray-900">{item.title}</Text>
+                <View className="flex items-center gap-2">
+                  <Text className="block text-sm text-gray-500">{item.value}</Text>
+                  <Text className="block text-gray-300">›</Text>
+                </View>
+              </View>
+            ))}
+          </CardContent>
+        </Card>
+      </View>
+
+      <View className="px-4 mt-5">
+        <View className="bg-white rounded-xl p-4" onClick={logout}>
+          <Text className="block text-center text-red-600">退出登录</Text>
         </View>
       </View>
-
-      {/* 其他功能 */}
-      <View className="px-4 mt-6">
-        <Card className="rounded-2xl">
-          <CardContent className="p-0">
-            <View 
-              className="flex items-center justify-between px-4 py-4 border-b border-gray-100"
-              onClick={() => Taro.showToast({ title: '功能开发中', icon: 'none' })}
-            >
-              <View className="flex items-center gap-3">
-                <Text className="block text-lg">🚗</Text>
-                <Text className="block text-base text-gray-800">车辆管理</Text>
-              </View>
-              <Text className="block text-gray-400">›</Text>
-            </View>
-            <View 
-              className="flex items-center justify-between px-4 py-4 border-b border-gray-100"
-              onClick={() => Taro.showToast({ title: '功能开发中', icon: 'none' })}
-            >
-              <View className="flex items-center gap-3">
-                <Text className="block text-lg">📱</Text>
-                <Text className="block text-base text-gray-800">意见反馈</Text>
-              </View>
-              <Text className="block text-gray-400">›</Text>
-            </View>
-            <View 
-              className="flex items-center justify-between px-4 py-4 border-b border-gray-100"
-              onClick={() => Taro.showToast({ title: '功能开发中', icon: 'none' })}
-            >
-              <View className="flex items-center gap-3">
-                <Text className="block text-lg">⭐</Text>
-                <Text className="block text-base text-gray-800">给我们好评</Text>
-              </View>
-              <Text className="block text-gray-400">›</Text>
-            </View>
-            <View 
-              className="flex items-center justify-between px-4 py-4"
-              onClick={() => Taro.showToast({ title: '功能开发中', icon: 'none' })}
-            >
-              <View className="flex items-center gap-3">
-                <Text className="block text-lg">ℹ️</Text>
-                <Text className="block text-base text-gray-800">关于我们</Text>
-              </View>
-              <Text className="block text-gray-400">›</Text>
-            </View>
-          </CardContent>
-        </Card>
-      </View>
-
-      {/* 版本信息 */}
-      <View className="px-4 mt-6 text-center">
-        <Text className="block text-xs text-gray-400">版本 1.0.0</Text>
-      </View>
+      <Text className="block text-center text-xs text-gray-400 mt-6">一路赚 1.0.0</Text>
     </View>
   );
 };

@@ -3,7 +3,7 @@ import { CreateRecordDto, QueryRecordsDto } from './dto';
 
 export interface RecordItem {
   id: number;
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'order';
   amount: number;
   category: string;
   categoryName: string;
@@ -12,6 +12,19 @@ export interface RecordItem {
   createdAt: string;
   truckId?: string;
   truckPlateNumber?: string;
+  userId?: string;
+  income?: number;
+  fuelCost?: number;
+  tollCost?: number;
+  repairCost?: number;
+  fineCost?: number;
+  otherCost?: number;
+  startCity?: string;
+  endCity?: string;
+  mileage?: number;
+  profit?: number;
+  profitRate?: number;
+  profitPerKm?: number;
 }
 
 export interface TodayStats {
@@ -126,17 +139,36 @@ export class RecordsService {
       other: '其他',
     };
 
+    const isProfitOrder = typeof createRecordDto.income === 'number';
+    const cost = (createRecordDto.fuelCost || 0) + (createRecordDto.tollCost || 0) + (createRecordDto.repairCost || 0) + (createRecordDto.fineCost || 0) + (createRecordDto.otherCost || 0);
+    const profit = typeof createRecordDto.profit === 'number' ? createRecordDto.profit : (createRecordDto.income || 0) - cost;
+    const profitRate = createRecordDto.profitRate ?? ((createRecordDto.income || 0) > 0 ? profit / (createRecordDto.income || 1) : 0);
+    const profitPerKm = createRecordDto.profitPerKm ?? (createRecordDto.mileage ? profit / createRecordDto.mileage : 0);
+
     const record: RecordItem = {
       id: this.idCounter++,
-      type: createRecordDto.type,
-      amount: createRecordDto.amount,
-      category: createRecordDto.category,
-      categoryName: categoryNames[createRecordDto.category] || '其他',
+      type: isProfitOrder ? 'order' : (createRecordDto.type || 'income'),
+      amount: createRecordDto.amount || createRecordDto.income || 0,
+      category: createRecordDto.category || 'freight',
+      categoryName: isProfitOrder ? '运单利润' : categoryNames[createRecordDto.category || 'other'] || '其他',
       remark: createRecordDto.remark || '',
-      recordDate: createRecordDto.recordDate || new Date().toISOString(),
+      recordDate: createRecordDto.recordDate || createRecordDto.createdAt || new Date().toISOString(),
       createdAt: new Date().toISOString(),
       truckId: createRecordDto.truckId,
       truckPlateNumber: createRecordDto.truckPlateNumber,
+      userId: createRecordDto.userId,
+      income: createRecordDto.income,
+      fuelCost: createRecordDto.fuelCost,
+      tollCost: createRecordDto.tollCost,
+      repairCost: createRecordDto.repairCost,
+      fineCost: createRecordDto.fineCost,
+      otherCost: createRecordDto.otherCost,
+      startCity: createRecordDto.startCity,
+      endCity: createRecordDto.endCity,
+      mileage: createRecordDto.mileage,
+      profit,
+      profitRate,
+      profitPerKm,
     };
 
     this.records.unshift(record);

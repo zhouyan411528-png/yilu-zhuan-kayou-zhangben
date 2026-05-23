@@ -1,324 +1,117 @@
 import { View, Text } from '@tarojs/components';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Taro from '@tarojs/taro';
+import { calculateOrder, getVehicle, hasVehicleInfo, money, requireLogin } from '@/lib/yiluzhuan';
 
-interface CalculationRecord {
-  id: string;
-  freight: number;
-  mileage: number;
-  fuelConsumption: number;
-  fuelPrice: number;
-  tollCoefficient: number;
-  misc: number;
-  totalCost: number;
-  profit: number;
-  profitPerKm: number;
-  createdAt: string;
-}
-
-const FREIGHT_FORMULA_KEY = 'freight_formula_params';
-
-const defaultParams = {
-  fuelConsumption: 35, // 升/百公里
-  fuelPrice: 7, // 油价
-  tollCoefficient: 0.45, // 高速费系数
-};
-
-export default function FreightCalculator() {
-  const [freight, setFreight] = useState('');
-  const [mileage, setMileage] = useState('');
-  const [fuelConsumption, setFuelConsumption] = useState(String(defaultParams.fuelConsumption));
-  const [fuelPrice, setFuelPrice] = useState(String(defaultParams.fuelPrice));
-  const [tollCoefficient, setTollCoefficient] = useState(String(defaultParams.tollCoefficient));
-  const [misc, setMisc] = useState('');
-  const [records, setRecords] = useState<CalculationRecord[]>([]);
-
-  // 计算结果
-  const fuelCost = mileage ? (parseFloat(mileage) / 100) * parseFloat(fuelConsumption || '0') * parseFloat(fuelPrice || '0') : 0;
-  const tollCost = mileage ? parseFloat(mileage) * parseFloat(tollCoefficient || '0') : 0;
-  const totalCost = fuelCost + tollCost + (parseFloat(misc) || 0);
-  const profit = (parseFloat(freight) || 0) - totalCost;
-  const profitPerKm = mileage ? profit / parseFloat(mileage) : 0;
-  const suggestedPrice = totalCost + totalCost * 0.1; // 建议10%利润
+const FreightCalculator = () => {
+  const [form, setForm] = useState<Record<string, string>>({
+    income: '',
+    startCity: '',
+    endCity: '',
+    mileage: '',
+    fuelCost: '',
+    tollCost: '',
+    otherCost: '',
+  });
 
   useEffect(() => {
-    loadSavedParams();
-    loadRecords();
+    requireLogin();
+    const vehicle = getVehicle();
+    if (!hasVehicleInfo(vehicle)) {
+      Taro.showModal({
+        title: '车辆参数未完善',
+        content: '为了帮你算真实利润，需要先设置车辆参数，30秒完成。',
+        confirmText: '去完善',
+        success: res => {
+          if (res.confirm) Taro.navigateTo({ url: '/pages/vehicle/index' });
+        },
+      });
+    }
   }, []);
 
-  const loadSavedParams = () => {
-    try {
-      const saved = Taro.getStorageSync(FREIGHT_FORMULA_KEY);
-      if (saved) {
-        const params = JSON.parse(saved);
-        setFuelConsumption(String(params.fuelConsumption || defaultParams.fuelConsumption));
-        setFuelPrice(String(params.fuelPrice || defaultParams.fuelPrice));
-        setTollCoefficient(String(params.tollCoefficient || defaultParams.tollCoefficient));
-      }
-    } catch {}
-  };
+  const setField = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+  const number = (key: string) => Number(form[key]) || 0;
+  const result = calculateOrder({
+    income: number('income'),
+    fuelCost: number('fuelCost'),
+    tollCost: number('tollCost'),
+    otherCost: number('otherCost'),
+    mileage: number('mileage'),
+  });
+  const advice = result.profitPerKm >= 2.2 && result.profitRate >= 0.35
+    ? '值得跑'
+    : result.profitPerKm >= 1.2 && result.profitRate >= 0.2
+      ? '利润一般'
+      : '谨慎接单';
 
-  const saveParams = () => {
-    try {
-      Taro.setStorageSync(FREIGHT_FORMULA_KEY, JSON.stringify({
-        fuelConsumption: parseFloat(fuelConsumption),
-        fuelPrice: parseFloat(fuelPrice),
-        tollCoefficient: parseFloat(tollCoefficient),
-      }));
-      Taro.showToast({ title: '系数已保存', icon: 'success' });
-    } catch {}
-  };
-
-  const loadRecords = () => {
-    try {
-      const saved = Taro.getStorageSync('freight_records');
-      if (saved) {
-        setRecords(JSON.parse(saved));
-      }
-    } catch {}
-  };
-
-  const saveRecord = () => {
-    if (!freight || !mileage) {
-      Taro.showToast({ title: '请输入运费和里程', icon: 'none' });
-      return;
-    }
-    const record: CalculationRecord = {
-      id: Date.now().toString(),
-      freight: parseFloat(freight),
-      mileage: parseFloat(mileage),
-      fuelConsumption: parseFloat(fuelConsumption),
-      fuelPrice: parseFloat(fuelPrice),
-      tollCoefficient: parseFloat(tollCoefficient),
-      misc: parseFloat(misc) || 0,
-      totalCost,
-      profit,
-      profitPerKm,
-      createdAt: new Date().toLocaleDateString(),
-    };
-    const newRecords = [record, ...records].slice(0, 10);
-    setRecords(newRecords);
-    try {
-      Taro.setStorageSync('freight_records', JSON.stringify(newRecords));
-    } catch {}
-    Taro.showToast({ title: '已保存记录', icon: 'success' });
-  };
-
-  const loadRecord = (record: CalculationRecord) => {
-    setFreight(String(record.freight));
-    setMileage(String(record.mileage));
-    setFuelConsumption(String(record.fuelConsumption));
-    setFuelPrice(String(record.fuelPrice));
-    setTollCoefficient(String(record.tollCoefficient));
-    setMisc(String(record.misc));
-  };
-
-  const deleteRecord = (id: string) => {
-    const newRecords = records.filter(r => r.id !== id);
-    setRecords(newRecords);
-    try {
-      Taro.setStorageSync('freight_records', JSON.stringify(newRecords));
-    } catch {}
-  };
-
-  return (
-    <View className="min-h-screen bg-gray-50 pb-6">
-      {/* 顶部 */}
-      <View className="px-4 py-4" style={{ backgroundColor: '#16a34a' }}>
-        <Text className="block text-white text-lg">预算</Text>
-      </View>
-
-      {/* 输入区域 */}
-      <View className="px-4 mt-4">
-        <Card className="rounded-2xl">
-          <CardContent className="p-4">
-            <Text className="block text-base text-gray-800 mb-3">基本输入</Text>
-            
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">运费报价(元)</Text>
-              <View className="flex items-center">
-                <Text className="block text-sm text-gray-400 mr-1">¥</Text>
-                <Input
-                  className="w-28 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  placeholder="0"
-                  value={freight}
-                  onInput={(e: any) => setFreight(e.detail.value)}
-                />
-              </View>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">里程(公里)</Text>
-              <View className="flex items-center">
-                <Input
-                  className="w-28 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  placeholder="0"
-                  value={mileage}
-                  onInput={(e: any) => setMileage(e.detail.value)}
-                />
-                <Text className="block text-sm text-gray-400 ml-1">km</Text>
-              </View>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">杂费(元)</Text>
-              <View className="flex items-center">
-                <Text className="block text-sm text-gray-400 mr-1">¥</Text>
-                <Input
-                  className="w-28 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  placeholder="0"
-                  value={misc}
-                  onInput={(e: any) => setMisc(e.detail.value)}
-                />
-              </View>
-            </View>
-
-            <Text className="block text-base text-gray-800 mt-4 mb-3">成本系数</Text>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">油耗(升/百公里)</Text>
-              <View className="flex items-center">
-                <Input
-                  className="w-20 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  value={fuelConsumption}
-                  onInput={(e: any) => setFuelConsumption(e.detail.value)}
-                />
-              </View>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">油价(元/升)</Text>
-              <View className="flex items-center">
-                <Input
-                  className="w-20 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  value={fuelPrice}
-                  onInput={(e: any) => setFuelPrice(e.detail.value)}
-                />
-              </View>
-            </View>
-
-            <View className="flex items-center justify-between py-3">
-              <Text className="block text-sm text-gray-600">高速费系数</Text>
-              <View className="flex items-center">
-                <Text className="block text-sm text-gray-400 mr-1">元/公里</Text>
-                <Input
-                  className="w-20 text-right bg-transparent border-none p-0 h-auto text-base font-medium"
-                  type="digit"
-                  value={tollCoefficient}
-                  onInput={(e: any) => setTollCoefficient(e.detail.value)}
-                />
-              </View>
-            </View>
-
-            <Button className="w-full mt-3 h-10 rounded-xl bg-gray-100" onClick={saveParams}>
-              <Text className="block text-gray-600 text-sm">保存为常用系数</Text>
-            </Button>
-          </CardContent>
-        </Card>
-      </View>
-
-      {/* 计算结果 */}
-      <View className="px-4 mt-4">
-        <Card className="rounded-2xl">
-          <CardContent className="p-4">
-            <Text className="block text-base text-gray-800 mb-3">预估结果</Text>
-            
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">油费成本</Text>
-              <Text className="block text-sm text-gray-800">¥{fuelCost.toFixed(2)}</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">高速费</Text>
-              <Text className="block text-sm text-gray-800">¥{tollCost.toFixed(2)}</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100">
-              <Text className="block text-sm text-gray-600">杂费</Text>
-              <Text className="block text-sm text-gray-800">¥{parseFloat(misc || '0').toFixed(2)}</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-3 border-b border-gray-100 bg-gray-50 -mx-4 px-4">
-              <Text className="block text-sm text-gray-700">预估总成本</Text>
-              <Text className="block text-sm text-gray-800">¥{totalCost.toFixed(2)}</Text>
-            </View>
-
-            <View className="flex items-center justify-between py-3 mt-2 bg-gray-50 -mx-4 px-4">
-              <Text className="block text-sm text-gray-600">运费报价</Text>
-              <Text className="block text-sm text-gray-800">¥{parseFloat(freight || '0').toFixed(2)}</Text>
-            </View>
-
-            {/* 毛利 */}
-            <View className={`mt-4 p-4 rounded-xl ${profit >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
-              <View className="flex items-center justify-between">
-                <Text className="block text-base text-gray-800">预估毛利</Text>
-                <Text className={`block text-xl font-bold ${profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                  ¥{profit.toFixed(2)}
-                </Text>
-              </View>
-              <View className="flex items-center justify-between mt-2">
-                <Text className="block text-sm text-gray-600">每公里利润</Text>
-                <Text className={`block text-base ${profitPerKm >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                  {profitPerKm >= 0 ? '+' : ''}{profitPerKm.toFixed(2)}元/km
-                </Text>
-              </View>
-            </View>
-
-            {/* 亏损警告 */}
-            {profit < 0 && (
-              <View className="mt-3 p-3 bg-red-100 rounded-xl">
-                <Text className="block text-sm text-red-600">⚠️ 当前报价亏损</Text>
-                <Text className="block text-sm text-red-500 mt-1">建议报价: ¥{suggestedPrice.toFixed(2)} (含10%利润)</Text>
-              </View>
-            )}
-
-            <Button className="w-full mt-4 h-12 rounded-xl" style={{ backgroundColor: '#16a34a' }} onClick={saveRecord}>
-              <Text className="block text-white">保存此估算</Text>
-            </Button>
-          </CardContent>
-        </Card>
-      </View>
-
-      {/* 历史记录 */}
-      {records.length > 0 && (
-        <View className="px-4 mt-4">
-          <Text className="block text-base text-gray-800 mb-3">历史记录</Text>
-          {records.map((record) => (
-            <Card key={record.id} className="rounded-xl mb-2">
-              <CardContent className="p-3">
-                <View className="flex items-center justify-between">
-                  <View 
-                    className="flex-1"
-                    onClick={() => loadRecord(record)}
-                  >
-                    <View className="flex items-center gap-2">
-                      <Text className="block text-sm text-gray-800">¥{record.freight}</Text>
-                      <Text className="block text-xs text-gray-400">|</Text>
-                      <Text className="block text-sm text-gray-600">{record.mileage}km</Text>
-                      <Text className={`block text-sm ${record.profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                        {record.profit >= 0 ? '+' : ''}{record.profit.toFixed(0)}
-                      </Text>
-                    </View>
-                    <Text className="block text-xs text-gray-400 mt-1">{record.createdAt}</Text>
-                  </View>
-                  <Text 
-                    className="block text-sm text-red-500 px-2 py-1"
-                    onClick={() => deleteRecord(record.id)}
-                  >删除</Text>
-                </View>
-              </CardContent>
-            </Card>
-          ))}
-        </View>
-      )}
+  const row = (label: string, key: string, placeholder: string, digit = true) => (
+    <View className="py-3 border-b border-gray-100">
+      <Text className="block text-sm text-gray-600 mb-2">{label}</Text>
+      <Input
+        className="h-11 bg-gray-50 rounded-lg px-3 text-base"
+        type={digit ? 'digit' : 'text'}
+        placeholder={placeholder}
+        value={form[key]}
+        onInput={(e: any) => setField(key, e.detail.value)}
+      />
     </View>
   );
-}
+
+  return (
+    <View className="min-h-screen bg-gray-50 pb-8">
+      <View className="px-4 py-5 bg-green-600">
+        <Text className="block text-white text-xl font-semibold">接单前算一算</Text>
+        <Text className="block text-green-50 text-sm mt-1">别只看报价，先看这一趟能不能赚钱。</Text>
+      </View>
+      <View className="px-4 mt-4">
+        <Card className="rounded-xl">
+          <CardContent className="p-4">
+            {row('运费报价', 'income', '货主/平台给多少钱')}
+            <View className="grid grid-cols-2 gap-3">
+              {row('起点', 'startCity', '例如 临沂', false)}
+              {row('终点', 'endCity', '例如 杭州', false)}
+            </View>
+            {row('公里数', 'mileage', '预计总公里数')}
+            {row('预计油费', 'fuelCost', '可按车辆油耗估算')}
+            {row('预计过路费', 'tollCost', '高速费/路桥费')}
+            {row('其他成本', 'otherCost', '装卸、停车、吃饭等')}
+          </CardContent>
+        </Card>
+        <Card className="rounded-xl mt-4 overflow-hidden">
+          <CardContent className="p-0">
+            <View className={`p-5 ${advice === '值得跑' ? 'bg-green-600' : advice === '利润一般' ? 'bg-amber-500' : 'bg-red-600'}`}>
+              <Text className="block text-white text-sm">预计净赚</Text>
+              <Text className="block text-white text-4xl font-bold mt-2">¥{money(result.profit)}</Text>
+              <Text className="block text-white text-sm mt-3">建议：{advice}</Text>
+            </View>
+            <View className="p-4">
+              <View className="flex items-center justify-between py-2">
+                <Text className="block text-sm text-gray-500">利润率</Text>
+                <Text className="block text-base text-gray-900">{(result.profitRate * 100).toFixed(1)}%</Text>
+              </View>
+              <View className="flex items-center justify-between py-2">
+                <Text className="block text-sm text-gray-500">每公里利润</Text>
+                <Text className="block text-base text-gray-900">¥{result.profitPerKm.toFixed(2)}</Text>
+              </View>
+              <View className="flex items-center justify-between py-2">
+                <Text className="block text-sm text-gray-500">预计总成本</Text>
+                <Text className="block text-base text-gray-900">¥{money(result.totalCost)}</Text>
+              </View>
+              <Text className="block text-xs text-gray-500 mt-3">
+                {advice === '值得跑' ? '这趟利润空间不错，重点确认回程和装卸时间。' : advice === '利润一般' ? '这趟能跑，但要盯紧油费、过路费和等待时间。' : '报价偏低或成本偏高，建议重新谈价或找更顺路的货。'}
+              </Text>
+            </View>
+          </CardContent>
+        </Card>
+        <Button className="w-full h-12 rounded-xl bg-green-600 mt-4" onClick={() => Taro.switchTab({ url: '/pages/add-record/index' })}>
+          <Text className="block text-white">跑完后记成一单</Text>
+        </Button>
+      </View>
+    </View>
+  );
+};
+
+export default FreightCalculator;

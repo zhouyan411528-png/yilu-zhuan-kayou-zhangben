@@ -1,5 +1,8 @@
 export default defineAppConfig({
   pages: [
+    'pages/login/index',
+    'pages/role-select/index',
+    'pages/vehicle/index',
     'pages/index/index',
     'pages/add-record/index',
     'pages/freight-calc/index',
@@ -8,13 +11,13 @@ export default defineAppConfig({
   ],
   window: {
     backgroundTextStyle: 'light',
-    navigationBarBackgroundColor: '#16a34a',
-    navigationBarTitleText: '货车记账',
+    navigationBarBackgroundColor: '#0f9f6e',
+    navigationBarTitleText: '一路赚',
     navigationBarTextStyle: 'white'
   },
   tabBar: {
     color: '#64748b',
-    selectedColor: '#16a34a',
+    selectedColor: '#0f9f6e',
     backgroundColor: '#ffffff',
     borderStyle: 'black',
     list: [
@@ -26,19 +29,19 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/add-record/index',
-        text: '记账',
+        text: '记一单',
         iconPath: './assets/tabbar/circle-plus.png',
         selectedIconPath: './assets/tabbar/circle-plus-active.png'
       },
       {
         pagePath: 'pages/freight-calc/index',
-        text: '预算',
+        text: '算利润',
         iconPath: './assets/tabbar/calculator.png',
         selectedIconPath: './assets/tabbar/calculator-active.png'
       },
       {
         pagePath: 'pages/stats/index',
-        text: '统计',
+        text: '赚钱分析',
         iconPath: './assets/tabbar/chart-bar.png',
         selectedIconPath: './assets/tabbar/chart-bar-active.png'
       },

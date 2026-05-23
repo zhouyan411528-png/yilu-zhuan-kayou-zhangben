@@ -1,3 +1,3 @@
 export default typeof definePageConfig === 'function'
-  ? definePageConfig({ navigationBarTitleText: '预算' })
-  : { navigationBarTitleText: '预算' }
+  ? definePageConfig({ navigationBarTitleText: '算利润' })
+  : { navigationBarTitleText: '算利润' }

@@ -336,7 +336,7 @@ const RecordsPage = () => {
         ) : records.length === 0 ? (
           <View className="flex flex-col items-center justify-center py-16">
             <Text className="block text-gray-500 text-base mb-2">暂无账单记录</Text>
-            <Text className="block text-sm text-gray-400">点击底部&quot;记账&quot;添加第一笔</Text>
+            <Text className="block text-sm text-gray-400">点击底部&quot;记一单&quot;添加第一趟</Text>
           </View>
         ) : (
           <View className="flex flex-col gap-3">
