@@ -122,65 +122,20 @@ export const calculateOrder = (input: {
   return { totalCost, profit, profitRate, profitPerKm };
 };
 
-const seedOrders: ProfitOrder[] = [
-  {
-    id: 'seed-1',
-    income: 2200,
-    fuelCost: 620,
-    tollCost: 260,
-    repairCost: 0,
-    fineCost: 0,
-    otherCost: 80,
-    startCity: '临沂',
-    endCity: '杭州',
-    mileage: 620,
-    profit: 1240,
-    profitRate: 0.5636,
-    profitPerKm: 2,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'seed-2',
-    income: 1450,
-    fuelCost: 520,
-    tollCost: 310,
-    repairCost: 0,
-    fineCost: 0,
-    otherCost: 70,
-    startCity: '苏州',
-    endCity: '合肥',
-    mileage: 390,
-    profit: 550,
-    profitRate: 0.3793,
-    profitPerKm: 1.41,
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'seed-3',
-    income: 900,
-    fuelCost: 430,
-    tollCost: 260,
-    repairCost: 0,
-    fineCost: 120,
-    otherCost: 160,
-    startCity: '郑州',
-    endCity: '徐州',
-    mileage: 360,
-    profit: -70,
-    profitRate: -0.0778,
-    profitPerKm: -0.19,
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-  },
-];
+export const getOrderCost = (order: ProfitOrder) =>
+  order.fuelCost + order.tollCost + order.repairCost + order.fineCost + order.otherCost;
 
 export const loadOrders = (): ProfitOrder[] => {
   try {
     const saved = Taro.getStorageSync(ORDERS_KEY);
-    if (saved?.length) return saved;
-    Taro.setStorageSync(ORDERS_KEY, seedOrders);
-    return seedOrders;
+    if (!Array.isArray(saved)) return [];
+    const realOrders = saved.filter(order => !String(order?.id || '').startsWith('seed-'));
+    if (realOrders.length !== saved.length) {
+      Taro.setStorageSync(ORDERS_KEY, realOrders);
+    }
+    return realOrders;
   } catch {
-    return seedOrders;
+    return [];
   }
 };
 
@@ -206,26 +161,27 @@ export const getProfitSummary = (orders: ProfitOrder[]) => {
   });
   const sum = (items: ProfitOrder[], key: keyof ProfitOrder) =>
     items.reduce((total, item) => total + Number(item[key] || 0), 0);
-  const totalCost = (items: ProfitOrder[]) =>
-    items.reduce((total, item) => total + item.fuelCost + item.tollCost + item.repairCost + item.fineCost + item.otherCost, 0);
+  const totalCost = (items: ProfitOrder[]) => items.reduce((total, item) => total + getOrderCost(item), 0);
   const monthProfit = sum(monthOrders, 'profit');
   const lastMonthProfit = sum(lastMonthOrders, 'profit');
+  const monthMileage = sum(monthOrders, 'mileage');
   return {
     today: {
       income: sum(todayOrders, 'income'),
       cost: totalCost(todayOrders),
       profit: sum(todayOrders, 'profit'),
       count: todayOrders.length,
+      mileage: sum(todayOrders, 'mileage'),
     },
     month: {
       income: sum(monthOrders, 'income'),
       cost: totalCost(monthOrders),
       profit: monthProfit,
       count: monthOrders.length,
-      mileage: sum(monthOrders, 'mileage'),
+      mileage: monthMileage,
       avgProfit: monthOrders.length ? monthProfit / monthOrders.length : 0,
-      profitPerKm: sum(monthOrders, 'mileage') ? monthProfit / sum(monthOrders, 'mileage') : 0,
-      growth: lastMonthProfit ? (monthProfit - lastMonthProfit) / Math.abs(lastMonthProfit) : 0.126,
+      profitPerKm: monthMileage ? monthProfit / monthMileage : 0,
+      growth: lastMonthProfit ? (monthProfit - lastMonthProfit) / Math.abs(lastMonthProfit) : 0,
     },
   };
 };

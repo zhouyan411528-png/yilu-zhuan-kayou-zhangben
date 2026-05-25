@@ -4,14 +4,14 @@
   "private": true,
   "description": "Coze Mini Program Application",
   "scripts": {
-    "build": "pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n lint,tsc,web,weapp,tt,server -c red,blue,green,yellow,cyan,magenta \"pnpm lint:build\" \"pnpm tsc\" \"pnpm build:web\" \"pnpm build:weapp\" \"pnpm build:tt\" \"pnpm build:server\"",
-    "build:pack": "pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n weapp,tt -c yellow,cyan \"pnpm build:weapp\" \"pnpm build:tt\"",
-    "build:server": "pnpm --filter server build",
+    "build": "corepack pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n lint,tsc,web,weapp,tt,server -c red,blue,green,yellow,cyan,magenta \"corepack pnpm lint:build\" \"corepack pnpm tsc\" \"corepack pnpm build:web\" \"corepack pnpm build:weapp\" \"corepack pnpm build:tt\" \"corepack pnpm build:server\"",
+    "build:pack": "corepack pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n weapp,tt -c yellow,cyan \"corepack pnpm build:weapp\" \"corepack pnpm build:tt\"",
+    "build:server": "corepack pnpm --filter server build",
     "build:tt": "taro build --type tt",
     "build:weapp": "taro build --type weapp",
     "build:web": "taro build --type h5",
-    "dev": "pnpm exec concurrently --kill-others --kill-signal SIGKILL -n web,server -c blue,green \"pnpm dev:web\" \"pnpm dev:server\"",
-    "dev:server": "pnpm --filter server dev",
+    "dev": "corepack pnpm exec concurrently --kill-others --kill-signal SIGKILL -n web,server -c blue,green \"corepack pnpm dev:web\" \"corepack pnpm dev:server\"",
+    "dev:server": "corepack pnpm --filter server dev",
     "dev:tt": "taro build --type tt --watch",
     "dev:weapp": "taro build --type weapp --watch",
     "dev:web": "taro build --type h5 --watch",
@@ -25,7 +25,7 @@
     "preview:tt": "taro build --type tt --preview",
     "preview:weapp": "taro build --type weapp --preview",
     "tsc": "npx tsc --noEmit --skipLibCheck",
-    "validate": "pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n lint,tsc -c red,blue \"pnpm lint:build\" \"pnpm tsc\""
+    "validate": "corepack pnpm exec concurrently --kill-others-on-fail --kill-signal SIGKILL -n lint,tsc -c red,blue \"corepack pnpm lint:build\" \"corepack pnpm tsc\""
   },
   "lint-staged": {
     "src/**/*.{js,jsx,ts,tsx,css}": [

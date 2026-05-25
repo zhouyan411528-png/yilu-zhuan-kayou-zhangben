@@ -8,18 +8,23 @@ import Taro from '@tarojs/taro';
 import { calculateOrder, getStoredUser, loadOrders, money, requireLogin, saveOrders, type ProfitOrder } from '@/lib/yiluzhuan';
 import { Fuel, Hammer, ReceiptText, Route, ShieldAlert, WalletCards } from 'lucide-react-taro';
 
-const categories = [
+const commonCosts = [
   { key: 'fuelCost', label: '油费', icon: Fuel, color: '#f97316', bg: '#fff7ed' },
   { key: 'tollCost', label: '过路费', icon: Route, color: '#2563eb', bg: '#eff6ff' },
+  { key: 'otherCost', label: '其他费用', icon: ReceiptText, color: '#64748b', bg: '#f8fafc' },
+];
+
+const moreCosts = [
   { key: 'repairCost', label: '维修保养', icon: Hammer, color: '#7c3aed', bg: '#f5f3ff' },
   { key: 'fineCost', label: '罚款', icon: ShieldAlert, color: '#ef233c', bg: '#fff1f2' },
-  { key: 'otherCost', label: '停车费', icon: ReceiptText, color: '#08a64b', bg: '#effdf5' },
-  { key: 'otherCost', label: '其他支出', icon: ReceiptText, color: '#64748b', bg: '#f8fafc' },
 ];
 
 const AddRecordPage = () => {
   const [mode, setMode] = useState<'expense' | 'income'>('expense');
   const [activeCost, setActiveCost] = useState('fuelCost');
+  const [showMore, setShowMore] = useState(false);
+  const [showRoute, setShowRoute] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({
     income: '',
     startCity: '',
@@ -32,8 +37,6 @@ const AddRecordPage = () => {
     fineCost: '',
     remark: '',
   });
-  const [showRoute, setShowRoute] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     requireLogin();
@@ -41,6 +44,7 @@ const AddRecordPage = () => {
 
   const setField = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
   const number = (key: string) => Number(form[key]) || 0;
+  const activeAmountKey = mode === 'income' ? 'income' : activeCost;
   const calc = calculateOrder({
     income: number('income'),
     fuelCost: number('fuelCost'),
@@ -52,14 +56,11 @@ const AddRecordPage = () => {
   });
 
   const save = async () => {
-    if (!form.income && mode === 'income') {
-      Taro.showToast({ title: '先填运费金额', icon: 'none' });
+    if (!number(activeAmountKey)) {
+      Taro.showToast({ title: mode === 'income' ? '先填写收入金额' : '先填写支出金额', icon: 'none' });
       return;
     }
-    if (mode === 'expense' && !number(activeCost)) {
-      Taro.showToast({ title: '先填写支出金额', icon: 'none' });
-      return;
-    }
+
     const user = getStoredUser();
     const order: ProfitOrder = {
       id: String(Date.now()),
@@ -70,14 +71,15 @@ const AddRecordPage = () => {
       repairCost: number('repairCost'),
       fineCost: number('fineCost'),
       otherCost: number('otherCost'),
-      startCity: form.startCity || '未填起点',
-      endCity: form.endCity || '未填终点',
+      startCity: form.startCity,
+      endCity: form.endCity,
       mileage: number('mileage'),
       profit: calc.profit,
       profitRate: calc.profitRate,
       profitPerKm: calc.profitPerKm,
       createdAt: new Date().toISOString(),
     };
+
     try {
       setLoading(true);
       await Network.request({
@@ -87,16 +89,17 @@ const AddRecordPage = () => {
         data: order,
       });
     } catch {}
+
     saveOrders([order, ...loadOrders()]);
-    Taro.showToast({ title: '记录已保存', icon: 'success' });
-    setTimeout(() => Taro.switchTab({ url: '/pages/index/index' }), 500);
+    Taro.showToast({ title: '已保存', icon: 'success' });
+    setTimeout(() => Taro.switchTab({ url: '/pages/index/index' }), 300);
     setLoading(false);
   };
 
   const formLine = (label: string, key: string, placeholder: string, digit = true) => (
     <View className="py-4 border-b border-gray-100">
-      <View className="flex items-center justify-between">
-        <Text className="block text-base font-semibold text-gray-800">{label}</Text>
+      <View className="flex items-center justify-between gap-3">
+        <Text className="block text-base text-gray-800">{label}</Text>
         <Input
           className="flex-1 text-right bg-transparent border-none p-0 h-auto text-base"
           type={digit ? 'digit' : 'text'}
@@ -108,67 +111,83 @@ const AddRecordPage = () => {
     </View>
   );
 
+  const renderCategory = (item: typeof commonCosts[number]) => {
+    const Icon = item.icon;
+    const active = activeCost === item.key;
+    return (
+      <View
+        key={`${item.key}-${item.label}`}
+        className={`rounded-xl p-3 items-center border ${active ? 'border-green-500 bg-green-50' : 'border-gray-100 bg-white'}`}
+        onClick={() => setActiveCost(item.key)}
+      >
+        <Icon size={24} color={item.color} />
+        <Text className="block text-sm font-semibold text-gray-800 mt-2">{item.label}</Text>
+      </View>
+    );
+  };
+
   return (
-    <View className="ylz-page pb-28">
-      <View className="px-4 pt-4 pb-6 ylz-hero">
-        <Text className="block text-center text-white text-lg font-semibold">记一单</Text>
+    <View className="ylz-page pb-32">
+      <View className="px-4 pt-5 pb-5 bg-white border-b border-gray-100">
+        <Text className="block text-center text-lg font-semibold text-gray-950">记一单</Text>
       </View>
 
       <View className="px-4 mt-4">
-        <View className="flex items-center justify-center gap-12 mb-4">
-          <View className={`px-4 py-1 rounded-full ${mode === 'expense' ? 'bg-green-600' : 'bg-gray-100'}`} onClick={() => setMode('expense')}>
-            <Text className={`block text-sm ${mode === 'expense' ? 'text-white' : 'text-gray-500'}`}>支出</Text>
-          </View>
-          <View className={`px-4 py-1 rounded-full ${mode === 'income' ? 'bg-green-600' : 'bg-gray-100'}`} onClick={() => setMode('income')}>
-            <Text className={`block text-sm ${mode === 'income' ? 'text-white' : 'text-gray-500'}`}>收入</Text>
-          </View>
+        <View className="bg-white rounded-2xl p-1 grid grid-cols-2 border border-gray-100">
+          {(['expense', 'income'] as const).map(item => (
+            <View key={item} className={`h-10 rounded-xl items-center justify-center ${mode === item ? 'bg-green-700' : 'bg-transparent'}`} onClick={() => setMode(item)}>
+              <Text className={`block text-sm font-semibold ${mode === item ? 'text-white' : 'text-gray-500'}`}>{item === 'expense' ? '支出' : '收入'}</Text>
+            </View>
+          ))}
         </View>
 
         {mode === 'expense' ? (
-          <View>
-            <Text className="block text-base font-semibold text-gray-900 mb-3">支出分类</Text>
-            <View className="grid grid-cols-3 gap-3">
-              {categories.map(item => {
-                const Icon = item.icon;
-                const active = activeCost === item.key;
-                return (
-                  <View
-                    key={`${item.key}-${item.label}`}
-                    className={`rounded-xl p-4 items-center border ${active ? 'border-green-500' : 'border-gray-100'}`}
-                    style={{ backgroundColor: active ? item.bg : '#fff' }}
-                    onClick={() => setActiveCost(item.key)}
-                  >
-                    <Icon size={28} color={item.color} />
-                    <Text className="block text-sm font-semibold text-gray-800 mt-2">{item.label}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
+          <Card className="ylz-card mt-4">
+            <CardContent className="p-4">
+              <View className="flex items-center justify-between mb-3">
+                <Text className="block text-base font-semibold text-gray-950">常用分类</Text>
+                <Text className="block text-sm text-gray-500" onClick={() => setShowMore(!showMore)}>{showMore ? '收起' : '更多'}</Text>
+              </View>
+              <View className="grid grid-cols-3 gap-3">{commonCosts.map(renderCategory)}</View>
+              {showMore && <View className="grid grid-cols-2 gap-3 mt-3">{moreCosts.map(renderCategory)}</View>}
+            </CardContent>
+          </Card>
         ) : (
-          <View className="ylz-card p-4 flex items-center gap-3">
-            <View className="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center">
-              <WalletCards size={26} color="#08a64b" />
-            </View>
-            <View>
-              <Text className="block text-base font-semibold text-gray-900">记运费收入</Text>
-              <Text className="block text-sm text-gray-500 mt-1">填完路线后自动算净赚</Text>
-            </View>
-          </View>
+          <Card className="ylz-card mt-4">
+            <CardContent className="p-4 flex items-center gap-3">
+              <View className="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center">
+                <WalletCards size={26} color="#079647" />
+              </View>
+              <View>
+                <Text className="block text-base font-semibold text-gray-950">记运费收入</Text>
+                <Text className="block text-sm text-gray-500 mt-1">填完路线后自动算这趟净赚</Text>
+              </View>
+            </CardContent>
+          </Card>
         )}
 
         <Card className="ylz-card mt-4">
-          <CardContent className="p-4">
-            {mode === 'income' ? formLine('金额', 'income', '请输入金额') : formLine('金额', activeCost, '请输入金额')}
-            {formLine('备注（选填）', 'remark', '请输入备注信息', false)}
-            <View className="py-4" onClick={() => setShowRoute(!showRoute)}>
-              <Text className="block text-green-700 text-sm">{showRoute ? '收起运单信息' : '补充路线和运费，计算整趟利润'}</Text>
+          <CardContent className="p-5">
+            <Text className="block text-sm text-gray-500">{mode === 'income' ? '收入金额' : '支出金额'}</Text>
+            <View className="flex items-end mt-2 border-b border-gray-100 pb-4">
+              <Text className="block text-3xl font-bold text-gray-950 mr-2">¥</Text>
+              <Input
+                className="flex-1 bg-transparent border-none p-0 h-12 text-4xl font-bold text-gray-950"
+                type="digit"
+                placeholder="0.00"
+                value={form[activeAmountKey]}
+                onInput={(e: any) => setField(activeAmountKey, e.detail.value)}
+              />
+            </View>
+            {formLine('备注', 'remark', '选填', false)}
+            <View className="pt-4" onClick={() => setShowRoute(!showRoute)}>
+              <Text className="block text-green-700 text-sm">{showRoute ? '收起高级字段' : '展开高级字段：路线、公里数、运费'}</Text>
             </View>
             {showRoute && (
               <>
-                {formLine('运费', 'income', '这趟收多少钱')}
-                {formLine('起点', 'startCity', '例如 北京', false)}
-                {formLine('终点', 'endCity', '例如 天津', false)}
+                {mode === 'expense' && formLine('运费', 'income', '这趟收多少钱')}
+                {formLine('起点', 'startCity', '例如 临沂', false)}
+                {formLine('终点', 'endCity', '例如 杭州', false)}
                 {formLine('公里数', 'mileage', '用于算每公里利润')}
               </>
             )}
@@ -189,9 +208,9 @@ const AddRecordPage = () => {
         </Card>
       </View>
 
-      <View className="fixed bottom-0 left-0 right-0 bg-gray-50 px-4 pt-3 pb-8">
+      <View className="ylz-fixed-action bg-gray-50 px-4 pt-3 pb-8">
         <Button className="w-full h-13 rounded-xl ylz-green-btn" onClick={save} disabled={loading}>
-          <Text className="block text-white text-base">{loading ? '保存中...' : '保存记录'}</Text>
+          <Text className="block text-white text-base font-semibold">{loading ? '保存中...' : mode === 'income' ? '保存收入' : '保存支出'}</Text>
         </Button>
       </View>
     </View>

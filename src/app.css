@@ -194,3 +194,35 @@ image {
   background: #ecfdf3;
   color: #08753b;
 }
+
+.ylz-fixed-action {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+}
+
+.weui-tabbar__item,
+.weui-tabbar__item:focus,
+.weui-tabbar__item:active,
+.weui-tabbar__item.weui-bar__item_on {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.weui-tabbar__item.weui-bar__item_on .weui-tabbar__label {
+  color: #079647 !important;
+  font-weight: 600;
+}
+
+@media (min-width: 769px) {
+  .ylz-fixed-action {
+    right: auto;
+    left: 50%;
+    width: 375px;
+    max-width: 375px;
+    transform: translateX(-50%);
+  }
+}
